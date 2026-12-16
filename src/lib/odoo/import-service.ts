@@ -4,12 +4,17 @@ import { addMonths, differenceInCalendarDays, format, subDays } from 'date-fns';
 import { OdooClient, type OdooRecord } from '@/lib/odoo/client';
 import { buildOdooCategoryDomain } from '@/lib/odoo/category-domain';
 import {
+  earliestOdooTrackingFloor,
+  isBeforeGlobalOdooTracking,
   isOdooInputBeforeContractTracking,
   localContractOptionsForLine,
   matchOdooLineToLocalInvoice,
+  odooImportFloor,
+  odooMoveLineFloorDomain,
   type LocalInvoiceMatchCandidate,
 } from '@/lib/odoo/import-matching';
 import { firstDayOfNextReconciliationMonth } from '@/lib/odoo/reconciliation-window';
+import { effectiveOdooTrackingStartDate } from '@/lib/rental/contract-opening-balance';
 import { getOdooSettings, getRentalProductCategoryIds } from '@/lib/odoo/settings';
 import { odooImportRepository } from '@/lib/repositories/odoo-import';
 import { invoicesRepository } from '@/lib/repositories/invoices';
@@ -193,7 +198,7 @@ export type OdooReconciliationLocalInvoice = {
   odooPaymentState: string | null;
 };
 
-function localInvoiceCandidatesFromInvoices(invoices: Invoice[]) {
+function localInvoiceCandidatesFromInvoices(invoices: Invoice[], globalTrackingStartDate: string | null) {
   return invoices.flatMap((invoice): LocalInvoiceMatchCandidate[] => {
     if (!invoice.contract_id || !invoice.contract || !invoice.unit) return [];
     return [{
@@ -205,7 +210,10 @@ function localInvoiceCandidatesFromInvoices(invoices: Invoice[]) {
       contractStatus: invoice.contract.status,
       contractStart: invoice.contract.start_date,
       contractEnd: invoice.contract.end_date,
-      odooTrackingStartDate: invoice.contract.odoo_tracking_start_date ?? null,
+      odooTrackingStartDate: effectiveOdooTrackingStartDate(
+        invoice.contract.odoo_tracking_start_date,
+        globalTrackingStartDate,
+      ),
       tenantOdooPartnerId: invoice.tenant?.odoo_partner_id ?? null,
       tenantName: invoice.tenant?.full_name ?? null,
       unitId: invoice.unit_id,
@@ -219,21 +227,24 @@ function localInvoiceCandidatesFromInvoices(invoices: Invoice[]) {
 }
 
 async function loadReconciliationLocalInvoices(ctx: LogContext): Promise<OdooReconciliationLocalInvoice[]> {
-  const invoices = await invoicesRepository.findAll(ctx, {
-    status: ['due', 'invoice_issued', 'partially_paid', 'overdue'],
-    periodStartBefore: firstDayOfNextReconciliationMonth(),
-  });
+  const [invoices, settings] = await Promise.all([
+    invoicesRepository.findAll(ctx, {
+      status: ['due', 'invoice_issued', 'partially_paid', 'overdue'],
+      periodStartBefore: firstDayOfNextReconciliationMonth(),
+    }),
+    getOdooSettings(ctx),
+  ]);
   return invoices
-    .filter((invoice) => (
-      invoice.contract?.status === 'active'
-      && invoice.contract_id
-      && invoice.contract
-      && invoice.unit
-      && (
-        !invoice.contract.odoo_tracking_start_date
-        || invoice.period_start >= invoice.contract.odoo_tracking_start_date
-      )
-    ))
+    .filter((invoice) => {
+      if (invoice.contract?.status !== 'active' || !invoice.contract_id || !invoice.contract || !invoice.unit) {
+        return false;
+      }
+      const trackingStart = effectiveOdooTrackingStartDate(
+        invoice.contract.odoo_tracking_start_date,
+        settings.trackingStartDate,
+      );
+      return !trackingStart || invoice.period_start >= trackingStart;
+    })
     .map((invoice) => ({
       id: invoice.id,
       invoiceNumber: invoice.invoice_number,
@@ -375,13 +386,20 @@ async function loadCategoryProducts(client: OdooClient, categoryIds: number[]) {
   ], { pageSize: 100, maxRecords: 10_000 });
 }
 
-async function loadMoves(client: OdooClient, productIds: number[], since?: string | null) {
+async function loadMoves(
+  client: OdooClient,
+  productIds: number[],
+  since?: string | null,
+  floorDomain: import('@/lib/odoo/xml-rpc').XmlRpcValue[] = [],
+) {
   const domain: import('@/lib/odoo/xml-rpc').XmlRpcValue[] = [
     ['product_id', 'in', productIds],
     ['move_id.move_type', '=', 'out_invoice'],
     ['move_id.state', 'in', ['draft', 'posted']],
   ];
   if (since) domain.push(['move_id.write_date', '>', since]);
+  // Skip history already settled locally through each contract's paid-through cutover.
+  domain.push(...floorDomain);
 
   const rentalLines = await client.searchReadAll('account.move.line', domain, ['id', 'move_id'], {
     pageSize: 250,
@@ -539,15 +557,23 @@ async function buildImportPayloads(ctx: LogContext, since?: string | null) {
   const unitsByProduct = new Map(units
     .filter((unit) => unit.odoo_product_id != null)
     .map((unit) => [unit.odoo_product_id as number, unit]));
-  const localInvoiceCandidates = localInvoiceCandidatesFromInvoices(localInvoices);
+  const localInvoiceCandidates = localInvoiceCandidatesFromInvoices(localInvoices, settings.trackingStartDate);
   const existingDocumentsById = new Map(existingDocuments.map((document) => [
     document.odoo_invoice_id,
     document,
   ]));
   const existingIds = new Set(existingDocuments.map((document) => document.odoo_invoice_id));
-  const moves = await loadMoves(client, productIds, since);
-  const lineIds = Array.from(new Set(moves.flatMap((move) => idArray(move.invoice_line_ids))));
   const lineFields = await client.fieldsGet('account.move.line');
+  const trackingFloor = odooImportFloor(
+    earliestOdooTrackingFloor(localInvoiceCandidates),
+    settings.trackingStartDate,
+  );
+  const floorDomain = odooMoveLineFloorDomain(
+    trackingFloor,
+    lineFields[settings.startDateField] ? settings.startDateField : null,
+  ) as import('@/lib/odoo/xml-rpc').XmlRpcValue[];
+  const moves = await loadMoves(client, productIds, since, floorDomain);
+  const lineIds = Array.from(new Set(moves.flatMap((move) => idArray(move.invoice_line_ids))));
   const lines = lineIds.length > 0
     ? await readInChunks(client, 'account.move.line', lineIds, [
         'id',
@@ -625,6 +651,13 @@ async function buildImportPayloads(ctx: LogContext, since?: string | null) {
               periodStart,
               periodEnd,
             }, localInvoiceCandidates);
+        // A line matched by its instalment reference may carry no period dates in Odoo;
+        // take the instalment's own period so the commit can link it.
+        const referencedPeriod = match?.reason === 'instalmentReference' && match.candidate
+          ? { start: match.candidate.periodStart, end: match.candidate.periodEnd }
+          : null;
+        const linePeriodStart = periodStart ?? referencedPeriod?.start ?? null;
+        const linePeriodEnd = periodEnd ?? referencedPeriod?.end ?? null;
         const mappingStatus = isService
           ? 'service'
           : match?.candidate ? 'matched' : 'needs_review';
@@ -648,8 +681,8 @@ async function buildImportPayloads(ctx: LogContext, since?: string | null) {
           localInvoiceId: match?.candidate?.invoiceId ?? null,
           localInvoiceNumber: match?.candidate?.invoiceNumber ?? null,
           description: description || null,
-          periodStart,
-          periodEnd,
+          periodStart: linePeriodStart,
+          periodEnd: linePeriodEnd,
           amountUntaxed,
           amountTax: Math.max(0, amountTotal - amountUntaxed),
           amountTotal,
@@ -759,6 +792,13 @@ async function buildImportPayloads(ctx: LogContext, since?: string | null) {
     .filter((item) => {
       const rentalLines = item.payload.lines.filter((line) => line.isRental);
       if (rentalLines.length === 0) return true;
+      // Nothing before the global "follow up with Odoo from" date is shown or saved.
+      if (rentalLines.every((line) => isBeforeGlobalOdooTracking(
+        line.periodStart ?? item.payload.invoiceDate,
+        settings.trackingStartDate,
+      ))) {
+        return false;
+      }
       // Historical Odoo invoices before contract cutover are opening-balance only.
       return !rentalLines.every((line) => isOdooInputBeforeContractTracking({
         partnerOdooId: item.payload.partnerOdooId,
@@ -919,9 +959,10 @@ export const odooImportService = {
     const items = await odooImportRepository.findItemsByIds(runId, Array.from(new Set(itemIds)), ctx);
     await odooImportRepository.updateRun(runId, { status: 'committing', error: null }, ctx);
 
-    const [units, localInvoices] = await Promise.all([
+    const [units, localInvoices, settings] = await Promise.all([
       unitsRepository.findAll(ctx),
       invoicesRepository.findAll(ctx),
+      getOdooSettings(ctx),
     ]);
     const unitsByProduct = new Map(units
       .filter((unit) => unit.odoo_product_id != null)
@@ -969,10 +1010,11 @@ export const odooImportService = {
             ) {
               throw new Error('localInvoiceMismatch');
             }
-            if (
-              localInvoice.contract?.odoo_tracking_start_date
-              && localInvoice.period_start < localInvoice.contract.odoo_tracking_start_date
-            ) {
+            const trackingStart = effectiveOdooTrackingStartDate(
+              localInvoice.contract?.odoo_tracking_start_date,
+              settings.trackingStartDate,
+            );
+            if (trackingStart && localInvoice.period_start < trackingStart) {
               throw new Error('localInvoiceBeforeOdooTracking');
             }
             if (

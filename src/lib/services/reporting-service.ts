@@ -12,6 +12,7 @@ import { invoicesRepository } from '@/lib/repositories/invoices';
 import { buildDashboardDebtAgingSummary } from '@/lib/rental/aging';
 import { hasPermission } from '@/lib/auth/permissions';
 import { withSpan, type LogContext } from '@/lib/observability';
+import { effectiveOdooTrackingStartDate } from '@/lib/rental/contract-opening-balance';
 
 function sumInvoiceRemaining(invoice: Invoice) {
   return Math.max(0, Number(invoice.amount) - Number(invoice.paid_amount));
@@ -40,6 +41,7 @@ function isOdooDocumentBeforeContractCutover(
   },
   contractsById: Map<string, Contract>,
   activeContractByUnit: Map<string, Contract>,
+  globalTrackingStartDate: string | null = null,
 ) {
   const rentalLines = (document.lines ?? []).filter((line) => line.is_rental);
   if (rentalLines.length === 0) return false;
@@ -47,7 +49,10 @@ function isOdooDocumentBeforeContractCutover(
   return rentalLines.every((line) => {
     const linked = line.contract_id ? contractsById.get(line.contract_id) : null;
     const unitContract = line.unit_id ? activeContractByUnit.get(line.unit_id) : null;
-    const cutover = linked?.odoo_tracking_start_date ?? unitContract?.odoo_tracking_start_date ?? null;
+    const cutover = effectiveOdooTrackingStartDate(
+      linked?.odoo_tracking_start_date ?? unitContract?.odoo_tracking_start_date ?? null,
+      globalTrackingStartDate,
+    );
     if (!cutover) return false;
     const periodStart = line.period_start ?? document.invoice_date;
     return Boolean(periodStart && periodStart < cutover);
@@ -222,14 +227,16 @@ export const reportingService = {
     const { locationsRepository } = await import('@/lib/repositories/locations');
     const { contractsRepository } = await import('@/lib/repositories/contracts');
     const { odooImportRepository } = await import('@/lib/repositories/odoo-import');
+    const { getOdooSettings } = await import('@/lib/odoo/settings');
 
     return withSpan('reportingService.getLocationStatement', { ...ctx, service: 'reporting', user_id: auth.userId }, async () => {
-      const [locations, units, contracts, invoices, odooDocuments] = await Promise.all([
+      const [locations, units, contracts, invoices, odooDocuments, odooSettings] = await Promise.all([
         locationsRepository.findAll(ctx),
         unitsRepository.findAll(ctx, { locationId }),
         contractsRepository.findAll(ctx),
         invoicesRepository.findAll(ctx, { locationId }),
         odooImportRepository.findDocuments({ locationId }, ctx),
+        getOdooSettings(ctx),
       ]);
 
       const location = locations.find((item) => item.id === locationId) ?? null;
@@ -270,7 +277,12 @@ export const reportingService = {
         if (active) activeContractByUnit.set(unitId, active);
       }
       const operationalOdooDocuments = odooDocuments.filter((document) => (
-        !isOdooDocumentBeforeContractCutover(document, contractsById, activeContractByUnit)
+        !isOdooDocumentBeforeContractCutover(
+          document,
+          contractsById,
+          activeContractByUnit,
+          odooSettings.trackingStartDate,
+        )
       ));
       const normalizedOdooIds = new Set(operationalOdooDocuments.map((document) => document.odoo_invoice_id));
       const odooLinesByUnit = new Map<string, Array<{

@@ -48,6 +48,7 @@ export default async function FullyPaidPage({
         showOdooManualSend={featureFlags.odoo_invoice_manual_send}
         odooIntegrationEnabled={odooSettings.enabled}
         invoiceSendVisibleStatus={odooSettings.invoiceSendVisibleStatus}
+        odooTrackingStartDate={odooSettings.trackingStartDate}
       />
       <ListPagination
         page={invoicesPage.page}

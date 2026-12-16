@@ -41,6 +41,7 @@ export default async function DueThisMonthPage({ params }: { params: Promise<{ l
         showOdooManualSend={featureFlags.odoo_invoice_manual_send}
         odooIntegrationEnabled={odooSettings.enabled}
         invoiceSendVisibleStatus={odooSettings.invoiceSendVisibleStatus}
+        odooTrackingStartDate={odooSettings.trackingStartDate}
       />
     </div>
   );

@@ -37,6 +37,7 @@ type OdooIntegrationData = {
     startDateField: string;
     endDateField: string;
     invoiceSendVisibleStatus: OdooInvoiceSendVisibleStatus;
+    trackingStartDate: string | null;
   };
   logs: OdooSyncLog[];
 };
@@ -120,6 +121,7 @@ export function SettingsForm({
   const [invoiceSendVisibleStatus, setInvoiceSendVisibleStatus] = useState<OdooInvoiceSendVisibleStatus>(
     odooSettings?.invoiceSendVisibleStatus ?? 'invoice_issued',
   );
+  const [trackingStartDate, setTrackingStartDate] = useState(odooSettings?.trackingStartDate ?? '');
   const [setupOptions, setSetupOptions] = useState<OdooSetupOptions | null>(null);
   const [showAdvancedOdoo, setShowAdvancedOdoo] = useState(false);
   const [showManualOdooIds, setShowManualOdooIds] = useState(false);
@@ -402,6 +404,7 @@ export function SettingsForm({
         startDateField,
         endDateField,
         invoiceSendVisibleStatus,
+        trackingStartDate: trackingStartDate || null,
       });
       if (result.success) toast.success(t('odooSettingsSaved'));
       else toast.error(t('odooSettingsSaveFailed'));
@@ -587,6 +590,18 @@ export function SettingsForm({
             <option value="overdue">{t('odooInvoiceSendStatusOverdue')}</option>
           </select>
           <p className="mt-1.5 text-xs text-muted-foreground">{t('odooInvoiceSendVisibleStatusHint')}</p>
+        </div>
+        <div>
+          <Input
+            name="trackingStartDate"
+            type="date"
+            label={t('odooTrackingStartDate')}
+            value={trackingStartDate}
+            onChange={(event) => setTrackingStartDate(event.target.value)}
+            disabled={!allowOdooEdit || isSubmitting}
+            aria-describedby="odooTrackingStartDateHint"
+          />
+          <p id="odooTrackingStartDateHint" className="mt-1.5 text-xs text-muted-foreground">{t('odooTrackingStartDateHint')}</p>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
           <Input name="url" label={t('odooUrl')} value={odooUrl} onChange={(event) => setOdooUrl(event.target.value)} disabled={!allowOdooEdit || isSubmitting} />
