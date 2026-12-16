@@ -29,6 +29,7 @@ import { isOdooInvoiceDeleted } from '@/lib/odoo/invoice-state';
 import { isFeatureDisabledResult } from '@/lib/features';
 import { cn } from '@/lib/utils';
 import { CopyInstalmentReference } from '@/components/invoices/copy-instalment-reference';
+import { effectiveOdooTrackingStartDate, isPeriodBeforeOdooTracking } from '@/lib/rental/contract-opening-balance';
 import { toast } from 'sonner';
 import { CreditCard, ExternalLink, Eye, FileText, RefreshCw, Send } from 'lucide-react';
 import type { Invoice, PaymentMethod } from '@/types/database';
@@ -123,6 +124,7 @@ export function InvoicesTable({
   showOdooManualSend = false,
   odooIntegrationEnabled = false,
   invoiceSendVisibleStatus = 'invoice_issued',
+  odooTrackingStartDate = null,
 }: {
   invoices: Invoice[];
   locale: string;
@@ -133,6 +135,8 @@ export function InvoicesTable({
   showOdooManualSend?: boolean;
   odooIntegrationEnabled?: boolean;
   invoiceSendVisibleStatus?: OdooInvoiceSendVisibleStatus;
+  /** Global "start following up with Odoo from" date; earlier instalments stay out of Odoo. */
+  odooTrackingStartDate?: string | null;
 }) {
   const t = useTranslations('invoices');
   const tp = useTranslations('payments');
@@ -183,7 +187,11 @@ export function InvoicesTable({
       && showOdooActions
       && odooIntegrationEnabled
       && !isOdooManagedInvoice(invoice)
-      && invoice.status !== 'fully_paid';
+      && invoice.status !== 'fully_paid'
+      && !isPeriodBeforeOdooTracking(
+        invoice.period_start,
+        effectiveOdooTrackingStartDate(invoice.contract?.odoo_tracking_start_date, odooTrackingStartDate),
+      );
   }
 
   function canCheckOdooStatus(invoice: Invoice) {

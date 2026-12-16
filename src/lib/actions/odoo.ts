@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { requireAnyPermission, requirePermission } from '@/lib/auth/session';
 import { getCorrelationId } from '@/lib/observability/correlation-id';
-import { getPublicOdooSettings, saveOdooSettings } from '@/lib/odoo/settings';
+import { getPublicOdooSettings, normalizeOdooTrackingStartDate, saveOdooSettings } from '@/lib/odoo/settings';
 import { isOdooInvoiceSendVisibleStatus, type OdooInvoiceSendVisibleStatus } from '@/lib/odoo/invoice-send-settings';
 import { odooService } from '@/lib/odoo/service';
 import { odooImportService } from '@/lib/odoo/import-service';
@@ -16,7 +16,7 @@ import type { OdooSettings } from '@/lib/odoo/settings';
 import { requireFeatureEnabled, loadFeatureFlags } from '@/lib/features/load-feature-flags';
 import { shouldAllowManualOdooInvoiceSend } from '@/lib/features/guards';
 import { featureDisabledResult } from '@/lib/features';
-import { isPeriodBeforeOdooTracking } from '@/lib/rental/contract-opening-balance';
+import { effectiveOdooTrackingStartDate, isPeriodBeforeOdooTracking } from '@/lib/rental/contract-opening-balance';
 import { z } from 'zod';
 
 const SENSITIVE_LOG_KEY = /(?:api[_-]?key|password|passwd|token|secret|authorization|cookie)/i;
@@ -136,10 +136,17 @@ export async function updateOdooSettings(locale: string, data: {
   startDateField: string;
   endDateField: string;
   invoiceSendVisibleStatus: OdooInvoiceSendVisibleStatus;
+  trackingStartDate?: string | null;
 }) {
   const auth = await requirePermission(locale, 'odoo.manage', await getCtx());
   const ctx = { ...(await getCtx()), user_id: auth.userId, role: auth.role };
   if (!isOdooInvoiceSendVisibleStatus(data.invoiceSendVisibleStatus)) {
+    return { success: false as const, error: 'VALIDATION' };
+  }
+  const trackingStartDate = data.trackingStartDate?.trim()
+    ? normalizeOdooTrackingStartDate(data.trackingStartDate)
+    : null;
+  if (data.trackingStartDate?.trim() && !trackingStartDate) {
     return { success: false as const, error: 'VALIDATION' };
   }
 
@@ -155,6 +162,7 @@ export async function updateOdooSettings(locale: string, data: {
 
   await saveOdooSettings({
     ...data,
+    trackingStartDate: data.trackingStartDate === undefined ? undefined : trackingStartDate,
     vatRate,
     zeroRatedTaxRate,
   }, auth.userId, ctx);
@@ -375,7 +383,7 @@ export async function sendInvoiceToOdoo(locale: string, invoiceId: string) {
 
   if (isPeriodBeforeOdooTracking(
     invoice.period_start,
-    invoice.contract?.odoo_tracking_start_date,
+    effectiveOdooTrackingStartDate(invoice.contract?.odoo_tracking_start_date, settings.trackingStartDate),
   )) {
     return { success: false as const, error: 'invoiceBeforeOdooTracking' };
   }

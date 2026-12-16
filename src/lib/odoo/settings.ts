@@ -36,6 +36,11 @@ export interface OdooSettings {
   defaultTaxMode: ContractTaxMode;
   startDateField: string;
   endDateField: string;
+  /**
+   * Global "start following up with Odoo from" date (YYYY-MM-DD). Nothing before it is
+   * imported from Odoo, matched, linked or sent, even for contracts without a paid-through date.
+   */
+  trackingStartDate: string | null;
   /** Local invoice status at which the Send to Odoo button is shown. */
   invoiceSendVisibleStatus: OdooInvoiceSendVisibleStatus;
 }
@@ -63,6 +68,7 @@ const DEFAULT_ODOO_SETTINGS: OdooSettings = {
   defaultTaxMode: 'taxable',
   startDateField: 'deferred_start_date',
   endDateField: 'deferred_end_date',
+  trackingStartDate: null,
   invoiceSendVisibleStatus: 'invoice_issued',
 };
 
@@ -112,6 +118,16 @@ function asNumberArray(value: unknown) {
     .filter((number) => Number.isSafeInteger(number) && number > 0))];
 }
 
+/** Accepts a real calendar date in YYYY-MM-DD form; anything else becomes null. */
+export function normalizeOdooTrackingStartDate(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return null;
+  const parsed = new Date(`${trimmed}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== trimmed) return null;
+  return trimmed;
+}
+
 function normalizeUrl(url: string) {
   return url.trim().replace(/\/+$/, '');
 }
@@ -145,6 +161,7 @@ function normalize(raw: unknown): OdooSettings {
     endDateField: typeof value.endDateField === 'string' && value.endDateField.trim()
       ? value.endDateField.trim()
       : DEFAULT_ODOO_SETTINGS.endDateField,
+    trackingStartDate: normalizeOdooTrackingStartDate(value.trackingStartDate),
     invoiceSendVisibleStatus: isOdooInvoiceSendVisibleStatus(value.invoiceSendVisibleStatus)
       ? value.invoiceSendVisibleStatus
       : DEFAULT_ODOO_SETTINGS.invoiceSendVisibleStatus,
@@ -199,6 +216,9 @@ export async function saveOdooSettings(input: Partial<OdooSettings> & { apiKey?:
     defaultTaxMode: input.defaultTaxMode === 'non_taxable' ? 'non_taxable' : 'taxable',
     startDateField: input.startDateField?.trim() || current.startDateField,
     endDateField: input.endDateField?.trim() || current.endDateField,
+    trackingStartDate: input.trackingStartDate === undefined
+      ? current.trackingStartDate
+      : normalizeOdooTrackingStartDate(input.trackingStartDate),
     invoiceSendVisibleStatus: isOdooInvoiceSendVisibleStatus(input.invoiceSendVisibleStatus)
       ? input.invoiceSendVisibleStatus
       : current.invoiceSendVisibleStatus,

@@ -33,6 +33,22 @@ export function resolveOdooTrackingStartDate(
   return resolveFirstUnpaidPeriod(schedule, paidThroughDate)?.periodStart ?? null;
 }
 
+/**
+ * The date from which a contract's instalments may be linked to Odoo: the later of
+ * the contract's own cutover (first unpaid instalment) and the global
+ * "start following up with Odoo from" setting. Null when neither is set.
+ */
+export function effectiveOdooTrackingStartDate(
+  contractTrackingStartDate?: string | null,
+  globalTrackingStartDate?: string | null,
+): string | null {
+  const contractDate = contractTrackingStartDate || null;
+  const globalDate = globalTrackingStartDate || null;
+  if (!contractDate) return globalDate;
+  if (!globalDate) return contractDate;
+  return contractDate > globalDate ? contractDate : globalDate;
+}
+
 export function isPeriodBeforeOdooTracking(
   periodStart: string | null | undefined,
   odooTrackingStartDate?: string | null,

@@ -126,6 +126,25 @@ export function earliestOdooTrackingFloor(candidates: LocalInvoiceMatchCandidate
   return floor;
 }
 
+/**
+ * The date Odoo import reads from. The global "follow up with Odoo from" date is a hard
+ * floor: with it set, nothing earlier is read even when a contract has no cutover.
+ * Without it, the earliest contract cutover is used (or everything, as before).
+ */
+export function odooImportFloor(contractFloor: string | null, globalTrackingStartDate: string | null) {
+  if (!globalTrackingStartDate) return contractFloor;
+  if (!contractFloor) return globalTrackingStartDate;
+  return contractFloor > globalTrackingStartDate ? contractFloor : globalTrackingStartDate;
+}
+
+/** True when an Odoo line or document date falls before the global follow-up date. */
+export function isBeforeGlobalOdooTracking(
+  periodStart: string | null | undefined,
+  globalTrackingStartDate: string | null | undefined,
+) {
+  return Boolean(periodStart && globalTrackingStartDate && periodStart < globalTrackingStartDate);
+}
+
 /** Subtracts whole days from an ISO date (YYYY-MM-DD) in UTC. */
 export function shiftIsoDate(date: string, days: number) {
   const value = new Date(`${date}T00:00:00Z`);

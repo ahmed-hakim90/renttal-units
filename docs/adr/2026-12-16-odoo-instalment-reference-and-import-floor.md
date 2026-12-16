@@ -45,3 +45,17 @@ create directly in Odoo.
 - New match reason `instalmentReference`.
 - No database or RLS changes. The commit path and `link_odoo_import_invoice_atomic`
   guards are unchanged and still reject links before the cutover.
+
+## Addendum: global "start following up with Odoo from" date
+
+A single optional date in the Odoo settings (`trackingStartDate`, stored inside the existing
+`odoo_integration` settings JSON, so no migration) acts as a hard floor for everything Odoo-related:
+
+- Each contract's effective cutover is the later of its own `odoo_tracking_start_date` and this date
+  (`effectiveOdooTrackingStartDate`). Contracts without a paid-through date use the global date.
+- The import query floor is never earlier than the global date (`odooImportFloor`), so a contract
+  without a cutover no longer forces a full-history read.
+- Import preview drops documents whose rental lines all start before it; commit, manual send,
+  invoice sync, the reconciliation list, the location statement and the copy-reference button all
+  use the effective cutover.
+- The database link RPC still only knows the contract cutover; the application checks run before it.

@@ -22,6 +22,8 @@
   "odooEnabled": "تفعيل مزامنة Odoo",
   "odooInvoiceSendVisibleStatus": "إظهار زر الإرسال إلى Odoo عندما تكون الفاتورة",
   "odooInvoiceSendVisibleStatusHint": "يحدد في أي حالة محلية للفاتورة يظهر زر الإرسال اليدوي إلى Odoo. فحص حالة الفواتير المربوطة مسبقاً يبقى متاحاً.",
+  "odooTrackingStartDate": "بدء المتابعة مع Odoo من تاريخ",
+  "odooTrackingStartDateHint": "الأقساط التي تبدأ قبل هذا التاريخ تُعامل كتاريخ مسدد، فلا تُستورد من Odoo ولا تُطابق ولا تُربط ولا تُرسل، حتى في العقود التي ليس لها تاريخ \"مدفوع حتى\". اتركه فارغاً للاعتماد على تاريخ \"مدفوع حتى\" في كل عقد.",
   "odooInvoiceSendStatusDue": "مستحقة (لم تُصدر بعد)",
   "odooInvoiceSendStatusIssued": "مُصدرة / بانتظار الدفع",
   "odooInvoiceSendStatusPartial": "مدفوعة جزئياً",

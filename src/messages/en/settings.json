@@ -22,6 +22,8 @@
   "odooEnabled": "Enable Odoo sync",
   "odooInvoiceSendVisibleStatus": "Show Send to Odoo button when invoice is",
   "odooInvoiceSendVisibleStatusHint": "Controls which local invoice status shows the manual Send to Odoo button. Checking Odoo status stays available for already linked invoices.",
+  "odooTrackingStartDate": "Start following up with Odoo from",
+  "odooTrackingStartDateHint": "Instalments before this date are treated as settled history: they are never imported from Odoo, matched, linked or sent, even for contracts without a paid-through date. Leave empty to rely on each contract's paid-through date.",
   "odooInvoiceSendStatusDue": "Due (not issued yet)",
   "odooInvoiceSendStatusIssued": "Issued / awaiting payment",
   "odooInvoiceSendStatusPartial": "Partially paid",
