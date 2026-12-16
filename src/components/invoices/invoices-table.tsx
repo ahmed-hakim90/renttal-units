@@ -28,6 +28,7 @@ import type { OdooInvoiceSendVisibleStatus } from '@/lib/odoo/invoice-send-setti
 import { isOdooInvoiceDeleted } from '@/lib/odoo/invoice-state';
 import { isFeatureDisabledResult } from '@/lib/features';
 import { cn } from '@/lib/utils';
+import { CopyInstalmentReference } from '@/components/invoices/copy-instalment-reference';
 import { toast } from 'sonner';
 import { CreditCard, ExternalLink, Eye, FileText, RefreshCw, Send } from 'lucide-react';
 import type { Invoice, PaymentMethod } from '@/types/database';
@@ -174,6 +175,15 @@ export function InvoicesTable({
       visibleStatus: invoiceSendVisibleStatus,
       invoice,
     });
+  }
+
+  /** Unlinked open instalments show the reference to paste into a matching Odoo invoice. */
+  function showInstalmentReference(invoice: Invoice) {
+    return canManageOdoo
+      && showOdooActions
+      && odooIntegrationEnabled
+      && !isOdooManagedInvoice(invoice)
+      && invoice.status !== 'fully_paid';
   }
 
   function canCheckOdooStatus(invoice: Invoice) {
@@ -393,6 +403,9 @@ export function InvoicesTable({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{inv.invoice_number}</p>
+                  {showInstalmentReference(inv) && (
+                    <CopyInstalmentReference invoiceNumber={inv.invoice_number} className="-ms-1.5" />
+                  )}
                   <p className="text-sm text-muted-foreground">{inv.unit?.unit_number ?? '—'}</p>
                   {isOldDue && (
                     <p className="mt-1 text-xs font-medium text-amber-800">{t('oldOutstanding')}</p>
@@ -505,6 +518,11 @@ export function InvoicesTable({
                     >
                       {inv.invoice_number}
                     </Link>
+                    {showInstalmentReference(inv) && (
+                      <div>
+                        <CopyInstalmentReference invoiceNumber={inv.invoice_number} className="-ms-1.5" />
+                      </div>
+                    )}
                     {isOldOutstandingDue(inv.due_date, inv.status) && (
                       <p className="mt-0.5 text-xs font-medium text-amber-800">{t('oldOutstanding')}</p>
                     )}

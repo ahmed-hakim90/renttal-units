@@ -70,6 +70,7 @@ export type OdooLocalInvoiceMatch = {
   candidate: LocalInvoiceMatchCandidate | null;
   reason:
     | 'odooInvoiceId'
+    | 'instalmentReference'
     | 'contractReference'
     | 'unitTenantPeriod'
     | 'contractNotMatched'
@@ -79,6 +80,84 @@ export type OdooLocalInvoiceMatch = {
 };
 
 const AMOUNT_TOLERANCE = 0.02;
+
+/**
+ * Prefix the app writes into an Odoo invoice's reference (`ref`) for one local
+ * instalment: `Renttal:<invoice number>`. Accountants who create the invoice
+ * directly in Odoo can type the same reference so the instalment is matched
+ * without relying on line period dates.
+ */
+export const INSTALMENT_REFERENCE_PREFIX = 'Renttal:';
+
+export function formatInstalmentReference(invoiceNumber: string) {
+  return `${INSTALMENT_REFERENCE_PREFIX}${invoiceNumber.trim()}`;
+}
+
+/** Reads the local instalment number from an Odoo reference, or null when absent. */
+export function parseInstalmentReference(reference: string | null | undefined): string | null {
+  if (!reference) return null;
+  const match = reference.match(/(?:^|[\s,;|(])renttal\s*:\s*([^\s,;|()]+)/i);
+  const value = match?.[1]?.trim();
+  return value ? value.toLocaleUpperCase() : null;
+}
+
+function normalizedInvoiceNumber(value: string) {
+  return value.trim().toLocaleUpperCase();
+}
+
+/**
+ * Earliest period start that Odoo import still needs to read.
+ * Returns null (read everything) unless every active contract has a cutover,
+ * because contracts without one keep the legacy "match all history" behavior.
+ */
+export function earliestOdooTrackingFloor(candidates: LocalInvoiceMatchCandidate[]): string | null {
+  const activeContracts = new Map<string, string | null>();
+  for (const candidate of candidates) {
+    if (candidate.contractStatus !== 'active') continue;
+    activeContracts.set(candidate.contractId, candidate.odooTrackingStartDate);
+  }
+  if (activeContracts.size === 0) return null;
+
+  let floor: string | null = null;
+  for (const trackingStart of activeContracts.values()) {
+    if (!trackingStart) return null;
+    if (floor == null || trackingStart < floor) floor = trackingStart;
+  }
+  return floor;
+}
+
+/** Subtracts whole days from an ISO date (YYYY-MM-DD) in UTC. */
+export function shiftIsoDate(date: string, days: number) {
+  const value = new Date(`${date}T00:00:00Z`);
+  value.setUTCDate(value.getUTCDate() + days);
+  return value.toISOString().slice(0, 10);
+}
+
+/** Days of slack for invoices without line period dates, which fall back to the invoice date. */
+export const INVOICE_DATE_FLOOR_MARGIN_DAYS = 45;
+
+/**
+ * Odoo `account.move.line` domain terms that skip invoice lines from before the
+ * tracking floor. Lines with a period start date are compared on that date;
+ * lines without one fall back to the invoice date with a safety margin.
+ */
+export function odooMoveLineFloorDomain(
+  floor: string | null,
+  startDateField: string | null,
+): Array<string | [string, string, string | boolean]> {
+  if (!floor) return [];
+  const invoiceDateFloor = shiftIsoDate(floor, -INVOICE_DATE_FLOOR_MARGIN_DAYS);
+  if (!startDateField) {
+    return [['move_id.invoice_date', '>=', invoiceDateFloor]];
+  }
+  return [
+    '|',
+    [startDateField, '>=', floor],
+    '&',
+    [startDateField, '=', false],
+    ['move_id.invoice_date', '>=', invoiceDateFloor],
+  ];
+}
 
 function normalizedContractNumber(value: string | null) {
   return value?.trim().replace(/\s+/g, ' ').toLocaleUpperCase() ?? null;
@@ -102,6 +181,33 @@ export function matchOdooLineToLocalInvoice(
   const linked = trackable.filter((candidate) => candidate.odooInvoiceId === input.odooInvoiceId);
   if (linked.length === 1) {
     return { candidate: linked[0], reason: 'odooInvoiceId' };
+  }
+
+  // An explicit instalment reference wins over period matching.
+  const instalmentNumber = parseInstalmentReference(input.reference);
+  if (instalmentNumber) {
+    const referenced = trackable.filter((candidate) => (
+      normalizedInvoiceNumber(candidate.invoiceNumber) === instalmentNumber
+      && (!input.unitId || candidate.unitId === input.unitId)
+    ));
+    if (referenced.length === 1) {
+      const candidate = referenced[0];
+      if (candidate.odooInvoiceId != null && candidate.odooInvoiceId !== input.odooInvoiceId) {
+        return { candidate: null, reason: 'multipleLocalInvoices' };
+      }
+      if (
+        input.periodStart
+        && input.periodEnd
+        && (candidate.periodStart !== input.periodStart || candidate.periodEnd !== input.periodEnd)
+      ) {
+        // The reference and the line's own period disagree: leave it for a person.
+        return { candidate: null, reason: 'localInvoiceMissing' };
+      }
+      if (!sameAmount(candidate.amountTotal, input.amountTotal)) {
+        return { candidate: null, reason: 'amountMismatch' };
+      }
+      return { candidate, reason: 'instalmentReference' };
+    }
   }
   if (!input.unitId || (!input.periodStart && !input.invoiceDate)) {
     return { candidate: null, reason: 'contractNotMatched' };
