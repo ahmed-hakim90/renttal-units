@@ -52,7 +52,7 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
-      <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
+      <div className="fixed inset-0 animate-fade-in bg-brand-navy/45 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
       <div
         role="dialog"
         aria-modal="true"
@@ -61,7 +61,8 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
           'relative z-50 flex w-full max-w-lg flex-col',
           'max-h-[92dvh] sm:max-h-[85dvh]',
           'rounded-t-2xl sm:rounded-2xl',
-          'border border-border bg-card shadow-xl',
+          'border border-border bg-card shadow-2xl shadow-brand-navy/20',
+          'animate-sheet-up sm:animate-scale-in',
           'pb-[env(safe-area-inset-bottom)]',
           className,
         )}

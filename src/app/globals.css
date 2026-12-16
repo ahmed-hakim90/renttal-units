@@ -1,31 +1,90 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-background: #f7f8fa;
-  --color-foreground: #111827;
+  /* Brand palette taken from the Rentara logo: navy, teal and gold. */
+  --color-brand-navy: #061b43;
+  --color-brand-navy-soft: #0d2c66;
+  --color-brand-teal: #159a7d;
+  --color-brand-gold: #e8b72f;
+
+  --color-background: #f4f6fb;
+  --color-foreground: #0f172a;
   --color-card: #ffffff;
-  --color-card-foreground: #111827;
-  --color-primary: #1d4ed8;
+  --color-card-foreground: #0f172a;
+  --color-primary: #123a86;
   --color-primary-foreground: #ffffff;
-  --color-secondary: #eef2f7;
-  --color-secondary-foreground: #1f2937;
-  --color-muted: #f1f5f9;
-  --color-muted-foreground: #64748b;
-  --color-accent: #f1f5f9;
-  --color-accent-foreground: #0f172a;
+  --color-secondary: #e9eef8;
+  --color-secondary-foreground: #172554;
+  --color-muted: #eff3f9;
+  --color-muted-foreground: #5b6b85;
+  --color-accent: #e8f6f2;
+  --color-accent-foreground: #0b5c4a;
   --color-destructive: #dc2626;
   --color-destructive-foreground: #ffffff;
-  --color-success: #059669;
+  --color-success: #11876d;
   --color-success-foreground: #ffffff;
-  --color-warning: #d97706;
+  --color-warning: #c98a06;
   --color-warning-foreground: #ffffff;
-  --color-border: #e2e8f0;
-  --color-ring: #1d4ed8;
+  --color-border: #e1e7f0;
+  --color-ring: #159a7d;
+
+  --color-sidebar: #061b43;
+  --color-sidebar-foreground: #c9d4ea;
+  --color-sidebar-muted: #8193b8;
+  --color-sidebar-accent: rgb(255 255 255 / 0.07);
+  --color-sidebar-border: rgb(255 255 255 / 0.08);
+
   --radius-lg: 16px;
   --radius-md: 12px;
   --radius-sm: 8px;
   --font-sans: var(--font-alexandria), 'Alexandria', system-ui, sans-serif;
   --font-mono: var(--font-alexandria), 'Alexandria', ui-monospace, monospace;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --animate-fade-in: fade-in 0.3s var(--ease-out-soft) both;
+  --animate-fade-up: fade-up 0.45s var(--ease-out-soft) both;
+  --animate-scale-in: scale-in 0.22s var(--ease-out-soft) both;
+  --animate-sheet-up: sheet-up 0.32s var(--ease-out-soft) both;
+  --animate-pop: pop 0.4s var(--ease-spring) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-ping-soft: ping-soft 2s var(--ease-out-soft) infinite;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translate3d(0, 10px, 0); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes scale-in {
+    from { opacity: 0; transform: scale(0.96) translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes sheet-up {
+    from { opacity: 0.4; transform: translate3d(0, 100%, 0); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes pop {
+    0% { opacity: 0; transform: scale(0.6); }
+    100% { opacity: 1; transform: none; }
+  }
+
+  @keyframes shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+
+  @keyframes ping-soft {
+    0% { transform: scale(1); opacity: 0.55; }
+    80%, 100% { transform: scale(2.2); opacity: 0; }
+  }
 }
 
 html[lang='ar'] {
@@ -36,7 +95,11 @@ html[lang='ar'] {
 body {
   min-width: 320px;
   min-height: 100dvh;
-  background: var(--color-background);
+  background:
+    radial-gradient(1200px 420px at 100% -10%, color-mix(in srgb, var(--color-brand-teal) 7%, transparent), transparent 70%),
+    radial-gradient(900px 380px at 0% -10%, color-mix(in srgb, var(--color-primary) 6%, transparent), transparent 70%),
+    var(--color-background);
+  background-attachment: fixed;
   color: var(--color-foreground);
   font-family: var(--font-sans);
   overscroll-behavior-y: none;
@@ -66,12 +129,79 @@ textarea {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  background: color-mix(in srgb, var(--color-brand-teal) 22%, transparent);
+}
+
+:focus-visible {
+  outline-color: var(--color-ring);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Thin, quiet scrollbars that match the palette. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-muted-foreground) 35%, transparent) transparent;
+}
+
+/* Respect people who ask their device for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @layer components {
   .surface-panel {
-    @apply overflow-hidden rounded-2xl border border-border bg-card shadow-sm;
+    @apply overflow-hidden rounded-2xl border border-border bg-card shadow-sm shadow-slate-900/[0.03];
+  }
+
+  /* Page and section entrance. Children of .stagger enter one after another.
+     Every entrance keyframe ends on transform: none so fixed-position dialogs
+     inside a page keep using the viewport once the animation finishes. */
+  .page-enter {
+    @apply animate-fade-up;
+  }
+
+  .stagger > * {
+    @apply animate-fade-up;
+  }
+
+  .stagger > *:nth-child(2) { animation-delay: 60ms; }
+  .stagger > *:nth-child(3) { animation-delay: 120ms; }
+  .stagger > *:nth-child(4) { animation-delay: 180ms; }
+  .stagger > *:nth-child(5) { animation-delay: 240ms; }
+  .stagger > *:nth-child(6) { animation-delay: 300ms; }
+  .stagger > *:nth-child(n + 7) { animation-delay: 340ms; }
+
+  .hover-lift {
+    @apply transition-[transform,box-shadow,border-color] duration-200 ease-out-soft hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-lg hover:shadow-slate-900/[0.06] motion-reduce:hover:translate-y-0;
+  }
+
+  .shimmer {
+    background-image: linear-gradient(
+      90deg,
+      var(--color-muted) 0%,
+      color-mix(in srgb, var(--color-muted) 40%, white) 50%,
+      var(--color-muted) 100%
+    );
+    background-size: 200% 100%;
+    @apply animate-shimmer;
+  }
+
+  .kbd {
+    @apply inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-border bg-muted px-1.5 font-sans text-[10px] font-semibold leading-none text-muted-foreground;
+    box-shadow: inset 0 -1px 0 var(--color-border);
   }
 
   .toolbar {
@@ -93,7 +223,7 @@ textarea {
   }
 
   .table-shell > table > thead {
-    @apply border-b border-border bg-muted/70;
+    @apply border-b border-border bg-muted/80;
   }
 
   .table-shell > table > thead th {
@@ -105,7 +235,7 @@ textarea {
   }
 
   .table-shell > table > tbody > tr {
-    @apply border-t border-border transition-colors hover:bg-muted/30;
+    @apply border-t border-border transition-colors duration-150 hover:bg-accent/40;
   }
 
   .dashboard-content table {
@@ -113,7 +243,7 @@ textarea {
   }
 
   .mobile-card {
-    @apply min-w-0 overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-sm;
+    @apply min-w-0 overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-sm animate-fade-up;
   }
 
   .row-actions {

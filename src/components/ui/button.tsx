@@ -8,7 +8,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variants = {
   primary:
-    'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 active:bg-primary/95',
+    'bg-gradient-to-b from-primary to-brand-navy-soft text-primary-foreground shadow-sm shadow-primary/25 hover:shadow-md hover:shadow-primary/30 hover:brightness-110 active:brightness-95',
   secondary:
     'bg-secondary text-secondary-foreground hover:bg-secondary/80 active:bg-secondary/70',
   destructive:
@@ -18,9 +18,9 @@ const variants = {
   outline:
     'border border-border bg-card text-foreground shadow-sm hover:bg-accent hover:text-accent-foreground active:bg-accent/80',
   issue:
-    'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 active:bg-primary/95',
+    'bg-gradient-to-b from-primary to-brand-navy-soft text-primary-foreground shadow-sm shadow-primary/25 hover:shadow-md hover:shadow-primary/30 hover:brightness-110 active:brightness-95',
   payment:
-    'bg-success text-success-foreground shadow-sm hover:bg-success/90 active:bg-success/95',
+    'bg-gradient-to-b from-brand-teal to-success text-success-foreground shadow-sm shadow-success/25 hover:shadow-md hover:shadow-success/30 hover:brightness-110 active:brightness-95',
 };
 
 const sizes = {
@@ -38,9 +38,9 @@ export function buttonStyles({
 }: Pick<ButtonProps, 'variant' | 'size' | 'className'> = {}) {
   return cn(
     'inline-flex min-w-fit select-none items-center justify-center whitespace-nowrap font-medium leading-none',
-    'transition-[color,background-color,border-color,box-shadow,transform] duration-150',
+    'transition-[color,background-color,border-color,box-shadow,transform,filter] duration-200 ease-out-soft',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-    'active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0',
+    'active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100',
     'disabled:pointer-events-none disabled:opacity-50',
     '[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-4',
     variants[variant],

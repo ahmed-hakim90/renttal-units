@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-const pulseClass = 'animate-pulse bg-muted motion-reduce:animate-none';
+const pulseClass = 'shimmer bg-muted motion-reduce:animate-none';
 
 export function Skeleton({ className }: { className?: string }) {
   return (

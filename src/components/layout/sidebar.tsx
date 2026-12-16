@@ -110,33 +110,33 @@ export function Sidebar({
         <button
           type="button"
           aria-label={t('navClose')}
-          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+          className="fixed inset-0 z-40 animate-fade-in bg-brand-navy/50 backdrop-blur-[2px] lg:hidden"
           onClick={onCloseMobile}
         />
       )}
       <aside
         className={cn(
-          'fixed inset-y-0 start-0 z-50 flex w-64 flex-col border-e border-border bg-card transition-transform duration-200 lg:z-40 lg:translate-x-0',
+          'fixed inset-y-0 start-0 z-50 flex w-64 flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground shadow-2xl shadow-brand-navy/20 transition-[transform,width] duration-300 ease-out-soft lg:z-40 lg:translate-x-0 lg:shadow-none',
           !mobileOpen && 'invisible -translate-x-full rtl:translate-x-full lg:visible lg:translate-x-0 rtl:lg:translate-x-0',
           collapsed && 'lg:w-20'
         )}
       >
-      <div className={cn('flex h-16 items-center justify-between border-b border-border px-4', collapsed && 'lg:justify-center')}>
+      <div className={cn('flex h-16 items-center justify-between border-b border-sidebar-border px-4', collapsed && 'lg:justify-center')}>
         {collapsed ? (
           <LogoMark size="sm" className="hidden lg:flex" />
         ) : (
-          <Logo size="sm" className="min-w-0" />
+          <Logo size="sm" className="min-w-0" wordmarkClassName="text-white" />
         )}
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon-sm" type="button" className="lg:hidden" onClick={onCloseMobile} aria-label={t('navClose')}>
+          <Button variant="ghost" size="icon-sm" type="button" className="text-sidebar-muted hover:bg-sidebar-accent hover:text-white lg:hidden" onClick={onCloseMobile} aria-label={t('navClose')}>
             <X />
           </Button>
-          <Button variant="ghost" size="icon-sm" type="button" className="hidden lg:inline-flex" onClick={onToggleCollapsed} aria-label={t(collapsed ? 'sidebarExpand' : 'sidebarCollapse')}>
+          <Button variant="ghost" size="icon-sm" type="button" className="hidden text-sidebar-muted hover:bg-sidebar-accent hover:text-white lg:inline-flex" onClick={onToggleCollapsed} aria-label={t(collapsed ? 'sidebarExpand' : 'sidebarCollapse')}>
             {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
           </Button>
         </div>
       </div>
-      <nav className="flex-1 space-y-1 overflow-y-auto p-3">
+      <nav className="flex-1 space-y-0.5 overflow-y-auto p-3 [scrollbar-color:rgb(255_255_255/0.15)_transparent]">
         {visibleNavItems.map(({ href, icon: Icon, labelKey }) => {
           const isActive = pathname === href || pathname.startsWith(href + '/');
           const invoiceCount = getInvoiceNavigationCount(href, invoiceNavigationCounts);
@@ -147,18 +147,24 @@ export function Sidebar({
               title={tNav(labelKey)}
               onClick={onCloseMobile}
               className={cn(
-                'relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+                'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-[background-color,color] duration-200',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal/70',
                 collapsed && 'lg:justify-center lg:px-2',
                 isActive
-                  ? 'bg-primary/10 text-primary shadow-sm'
-                  : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                  ? 'bg-white/[0.09] text-white shadow-inner shadow-white/[0.03]'
+                  : 'text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-white'
               )}
             >
               {isActive && (
-                <span className="absolute inset-y-2 start-0 w-1 rounded-full bg-primary" aria-hidden="true" />
+                <span className="absolute inset-y-2 start-0 w-1 animate-pop rounded-full bg-brand-teal shadow-[0_0_12px_rgb(21_154_125/0.7)]" aria-hidden="true" />
               )}
-              <Icon className="h-[1.125rem] w-[1.125rem] shrink-0" />
-              <span className={cn(collapsed && 'lg:hidden')}>{tNav(labelKey)}</span>
+              <Icon
+                className={cn(
+                  'h-[1.125rem] w-[1.125rem] shrink-0 transition-transform duration-200 ease-out-soft group-hover:scale-110',
+                  isActive ? 'text-brand-teal' : 'text-sidebar-muted group-hover:text-white',
+                )}
+              />
+              <span className={cn('truncate', collapsed && 'lg:hidden')}>{tNav(labelKey)}</span>
               {invoiceCount != null && invoiceCount > 0 ? (
                 <span
                   aria-label={tNav('invoiceCount', {
@@ -166,7 +172,7 @@ export function Sidebar({
                     page: tNav(labelKey),
                   })}
                   className={cn(
-                    'ms-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-xs font-semibold leading-none text-white',
+                    'ms-auto inline-flex h-5 min-w-5 animate-pop items-center justify-center rounded-full bg-brand-gold px-1.5 text-xs font-bold leading-none text-brand-navy tabular-nums',
                     collapsed && 'lg:absolute lg:end-1 lg:top-1 lg:ms-0 lg:h-4 lg:min-w-4 lg:px-1 lg:text-[10px]'
                   )}
                 >
@@ -179,7 +185,7 @@ export function Sidebar({
       </nav>
       <div
         className={cn(
-          'space-y-3 border-t border-border p-4',
+          'space-y-3 border-t border-sidebar-border p-4',
           collapsed && 'lg:flex lg:flex-col lg:items-center lg:space-y-2 lg:p-2'
         )}
       >
@@ -190,7 +196,7 @@ export function Sidebar({
             type="submit"
             title={t('logout')}
             className={cn(
-              'w-full justify-start gap-3 text-muted-foreground hover:text-foreground',
+              'w-full justify-start gap-3 text-sidebar-muted hover:bg-sidebar-accent hover:text-white',
               collapsed && 'lg:justify-center lg:px-2'
             )}
           >

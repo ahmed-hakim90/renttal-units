@@ -8,6 +8,7 @@ type LogoProps = {
   className?: string;
   showWordmark?: boolean;
   size?: 'sm' | 'md' | 'lg';
+  wordmarkClassName?: string;
 };
 
 const iconSizes = {
@@ -16,7 +17,7 @@ const iconSizes = {
   lg: 44,
 } as const;
 
-export function Logo({ className, showWordmark = true, size = 'md' }: LogoProps) {
+export function Logo({ className, showWordmark = true, size = 'md', wordmarkClassName }: LogoProps) {
   const t = useTranslations('common');
   const iconSize = iconSizes[size];
 
@@ -43,7 +44,7 @@ export function Logo({ className, showWordmark = true, size = 'md' }: LogoProps)
         className="shrink-0 rounded-xl"
         priority
       />
-      <span className="truncate text-base font-bold tracking-tight text-foreground sm:text-lg">
+      <span className={cn('truncate text-base font-bold tracking-tight text-foreground sm:text-lg', wordmarkClassName)}>
         {t('appName')}
       </span>
     </div>

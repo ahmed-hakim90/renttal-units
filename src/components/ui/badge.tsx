@@ -40,6 +40,7 @@ export function Badge({
         className
       )}
     >
+      <span aria-hidden="true" className="me-1.5 size-1.5 shrink-0 rounded-full bg-current opacity-70" />
       {label}
     </span>
   );
