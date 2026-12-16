@@ -118,10 +118,19 @@ export function HeaderNotifications({
         onClick={() => setOpen((value) => !value)}
         className="relative text-foreground"
       >
-        <Bell className="size-5" aria-hidden="true" />
+        <Bell
+          className={cn(
+            'size-5 transition-transform duration-300 ease-spring',
+            open && 'rotate-[-12deg] scale-110',
+          )}
+          aria-hidden="true"
+        />
+        {badgeCount > 0 && (
+          <span className="pointer-events-none absolute -end-1 -top-1 size-5 animate-ping-soft rounded-full bg-destructive/60" aria-hidden="true" />
+        )}
         {badgeCount > 0 && (
           <span
-            className="absolute -end-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold leading-none text-destructive-foreground ring-2 ring-card"
+            className="absolute -end-1 -top-1 flex h-5 min-w-5 animate-pop items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold leading-none text-destructive-foreground ring-2 ring-card"
             aria-label={t('badgeLabel', { count: formatNumber(badgeCount, loc) })}
           >
             {formatNumber(badgeCount, loc)}
@@ -134,7 +143,7 @@ export function HeaderNotifications({
           id={panelId}
           role="dialog"
           aria-label={t('panelTitle')}
-          className="absolute end-0 z-50 mt-2 w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-border bg-card shadow-lg"
+          className="absolute end-0 z-50 mt-2 w-[min(22rem,calc(100vw-1.5rem))] origin-top animate-scale-in overflow-hidden rounded-2xl border border-border bg-card shadow-xl shadow-brand-navy/10"
         >
           <div className="flex items-center gap-2 border-b border-border px-4 py-3">
             <Bell className="size-4 text-foreground" aria-hidden="true" />
@@ -144,7 +153,7 @@ export function HeaderNotifications({
           {safeNotifications.length === 0 ? (
             <p className="px-4 py-6 text-sm text-muted-foreground">{t('empty')}</p>
           ) : (
-            <ul className="max-h-[min(24rem,70vh)] overflow-y-auto py-1">
+            <ul className="stagger max-h-[min(24rem,70vh)] overflow-y-auto py-1">
               {safeNotifications.map((notification) => (
                   <li key={notification.kind}>
                     <Link

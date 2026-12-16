@@ -23,11 +23,19 @@ export function PageHeader({
         <h1
           className={
             compact
-              ? 'text-lg font-bold tracking-tight text-foreground sm:text-xl'
-              : 'text-2xl font-bold tracking-tight text-foreground sm:text-[1.75rem]'
+              ? 'flex items-center gap-2.5 text-lg font-bold tracking-tight text-foreground sm:text-xl'
+              : 'flex items-center gap-3 text-2xl font-bold tracking-tight text-foreground sm:text-[1.75rem]'
           }
         >
-          {title}
+          <span
+            aria-hidden="true"
+            className={
+              compact
+                ? 'h-5 w-1 shrink-0 rounded-full bg-gradient-to-b from-brand-teal to-brand-gold'
+                : 'h-7 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-brand-teal to-brand-gold'
+            }
+          />
+          <span className="min-w-0">{title}</span>
         </h1>
         {subtitle && (
           <p

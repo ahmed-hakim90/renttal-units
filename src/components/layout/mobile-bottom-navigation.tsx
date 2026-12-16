@@ -53,10 +53,17 @@ export function MobileBottomNavigation({
                 isActive ? 'text-primary' : 'text-muted-foreground active:bg-accent',
               )}
             >
-              <Icon className="size-5" aria-hidden="true" />
+              <span
+                className={cn(
+                  'flex h-7 w-12 items-center justify-center rounded-full transition-[background-color,transform] duration-300 ease-spring',
+                  isActive ? 'scale-100 bg-accent text-brand-teal' : 'scale-95',
+                )}
+              >
+                <Icon className="size-5" aria-hidden="true" />
+              </span>
               <span className="max-w-full truncate">{tNav(labelKey)}</span>
               {isActive && (
-                <span className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-primary" aria-hidden="true" />
+                <span className="absolute inset-x-5 top-0 h-0.5 animate-pop rounded-full bg-brand-teal" aria-hidden="true" />
               )}
             </Link>
           );

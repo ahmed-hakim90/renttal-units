@@ -1,5 +1,7 @@
 {
   "appName": "Rentara",
+  "skipToContent": "Skip to content",
+  "searchShortcutHint": "Ctrl K",
   "loading": "Loading...",
   "save": "Save",
   "cancel": "Cancel",
