@@ -5,7 +5,7 @@ import { Link, usePathname } from '@/lib/i18n/navigation';
 import {
   LayoutDashboard, MapPin, Building2, Calendar, FileText,
   CreditCard, CheckCircle, History, BarChart3, Upload, Users, UserRound, Settings,
-  PanelLeftClose, PanelLeftOpen, X, LogOut, ScrollText, Flag, Shield, Files,
+  PanelLeftClose, PanelLeftOpen, X, LogOut, ScrollText, Flag, Shield, Files, ArrowLeftRight,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -19,7 +19,7 @@ import type { AuthContext } from '@/types/database';
 const navItems: Array<{
   href: string;
   icon: typeof LayoutDashboard;
-  labelKey: 'dashboard' | 'locations' | 'units' | 'tenants' | 'contracts' | 'documents' | 'dueThisMonth' | 'invoices' | 'partialPayments' | 'fullyPaid' | 'payments' | 'debtAging' | 'locationStatement' | 'import' | 'users' | 'roles' | 'auditLogs' | 'featureFlags' | 'settings';
+  labelKey: 'dashboard' | 'locations' | 'units' | 'tenants' | 'contracts' | 'documents' | 'dueThisMonth' | 'invoices' | 'partialPayments' | 'fullyPaid' | 'payments' | 'debtAging' | 'locationStatement' | 'odooReconciliation' | 'import' | 'users' | 'roles' | 'auditLogs' | 'featureFlags' | 'settings';
   flagKey?: FeatureFlagKey;
 }> = [
   { href: '/dashboard', icon: LayoutDashboard, labelKey: 'dashboard' },
@@ -35,6 +35,7 @@ const navItems: Array<{
   { href: '/payments', icon: History, labelKey: 'payments' },
   { href: '/reports/debt-aging', icon: BarChart3, labelKey: 'debtAging', flagKey: 'reports_operational' },
   { href: '/reports/location-statement', icon: BarChart3, labelKey: 'locationStatement', flagKey: 'reports_operational' },
+  { href: '/reports/reconciliation', icon: ArrowLeftRight, labelKey: 'odooReconciliation', flagKey: 'reports_operational' },
   { href: '/import', icon: Upload, labelKey: 'import' },
   { href: '/users', icon: Users, labelKey: 'users' },
   { href: '/roles', icon: Shield, labelKey: 'roles' },

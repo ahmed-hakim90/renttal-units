@@ -1,7 +1,9 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   AlertTriangle,
+  BellRing,
   Calendar,
+  CalendarClock,
   CloudAlert,
   CreditCard,
   FileClock,
@@ -16,6 +18,10 @@ export function getNotificationIcon(kind: ActionableNotificationKind): LucideIco
       return AlertTriangle;
     case 'due_invoices':
       return Calendar;
+    case 'upcoming_payments':
+      return BellRing;
+    case 'upcoming_renewals':
+      return CalendarClock;
     case 'awaiting_payment':
       return FileClock;
     case 'partial_payments':
@@ -44,6 +50,10 @@ export function NotificationIcon({
       return <AlertTriangle {...props} />;
     case 'due_invoices':
       return <Calendar {...props} />;
+    case 'upcoming_payments':
+      return <BellRing {...props} />;
+    case 'upcoming_renewals':
+      return <CalendarClock {...props} />;
     case 'awaiting_payment':
       return <FileClock {...props} />;
     case 'partial_payments':
@@ -65,6 +75,8 @@ export function getNotificationIconTone(kind: ActionableNotificationKind): strin
   }
   if (
     kind === 'due_invoices'
+    || kind === 'upcoming_payments'
+    || kind === 'upcoming_renewals'
     || kind === 'awaiting_payment'
     || kind === 'partial_payments'
   ) {

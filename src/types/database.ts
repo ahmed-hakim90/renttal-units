@@ -4,6 +4,7 @@ export type UnitStatus = 'occupied' | 'vacant' | 'maintenance';
 export type InvoiceStatus = 'due' | 'invoice_issued' | 'partially_paid' | 'fully_paid' | 'overdue';
 export type PaymentMethod = 'cash' | 'bank_transfer' | 'check' | 'other';
 export type ContractStatus = 'draft' | 'active' | 'cancelled' | 'completed';
+export type EjarRegistrationStatus = 'not_registered' | 'pending' | 'registered';
 export type ContractCancellationHandling = 'keep_current_full' | 'prorate_current';
 export type OdooSyncStatus = 'not_synced' | 'local_only' | 'synced' | 'failed' | 'needs_review';
 export type ContractTaxMode = 'taxable' | 'non_taxable';
@@ -228,6 +229,9 @@ export interface Contract {
   historical_last_payment_reference: string | null;
   payment_conditions: ContractPaymentCondition[];
   notes: string | null;
+  /** Optional Ejar platform reference. Undefined until the Ejar migration is applied. */
+  ejar_contract_number?: string | null;
+  ejar_registration_status?: EjarRegistrationStatus | null;
   created_at: string;
   updated_at: string;
   unit?: Unit | null;

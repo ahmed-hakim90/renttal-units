@@ -38,6 +38,7 @@ export function RecentActivity({
   overdueInvoices,
   dueInvoices,
   partialInvoices,
+  upcomingInvoices = [],
   locale,
   canEdit,
   showPaymentStatusPages = true,
@@ -45,6 +46,8 @@ export function RecentActivity({
   overdueInvoices: Invoice[];
   dueInvoices: Invoice[];
   partialInvoices: Invoice[];
+  /** Issued invoices due soon: a reminder to follow up before the due date. */
+  upcomingInvoices?: Invoice[];
   locale: string;
   canEdit: boolean;
   showPaymentStatusPages?: boolean;
@@ -60,7 +63,7 @@ export function RecentActivity({
   const [payOpen, setPayOpen] = useState(false);
   const [paymentMode, setPaymentMode] = useState<'full' | 'partial'>('full');
   const { isSubmitting, runOnce } = useSingleSubmit();
-  const [activeKey, setActiveKey] = useState<'overdue' | 'dueThisMonth' | 'partialPayments' | null>(null);
+  const [activeKey, setActiveKey] = useState<'overdue' | 'dueThisMonth' | 'upcomingPayments' | 'partialPayments' | null>(null);
 
   function getIssueErrorMessage(error: string) {
     if (error === 'unitNotLinkedToOdoo') return ti('unitNotLinkedToOdoo');
@@ -124,6 +127,7 @@ export function RecentActivity({
   const sections = [
     { key: 'overdue' as const, invoices: overdueInvoices, action: 'pay' as const, href: '/invoices' as const },
     { key: 'dueThisMonth' as const, invoices: dueInvoices, action: 'issue' as const, href: '/due-this-month' as const },
+    { key: 'upcomingPayments' as const, invoices: upcomingInvoices, action: 'pay' as const, href: '/invoices' as const },
     ...(showPaymentStatusPages
       ? [{ key: 'partialPayments' as const, invoices: partialInvoices, action: 'pay' as const, href: '/partial-payments' as const }]
       : []),
@@ -240,7 +244,8 @@ export function RecentActivity({
                             {ti('daysOverdueLabel', { days: formatNumber(daysOverdue, loc) })}
                           </span>
                         )}
-                        {inv.status === 'due' && daysUntilDue >= 0 && daysUntilDue <= 3 && (
+                        {(inv.status === 'due' ? daysUntilDue <= 3 : activeSection.key === 'upcomingPayments')
+                          && daysUntilDue >= 0 && (
                           <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-medium text-sky-800">
                             {daysUntilDue === 0 ? ti('dueToday') : ti('dueSoonLabel', { days: formatNumber(daysUntilDue, loc) })}
                           </span>

@@ -70,5 +70,33 @@
   "exportSummarySheet": "ملخص",
   "exportDetailSheet": "تفاصيل",
   "exportBucketSummary": "ملخص فئات التقادم",
-  "exportUnitMatrix": "ملخص التقادم حسب الوحدة"
+  "exportUnitMatrix": "ملخص التقادم حسب الوحدة",
+  "reconTitle": "المطابقة مع Odoo",
+  "reconSubtitle": "العقود السارية التي لا تتطابق فواتيرها مع Odoo. للعرض فقط ولا يتغير شيء.",
+  "reconSummaryTitle": "ما يحتاج مراجعة",
+  "reconSummaryDescription": "الفواتير الصادرة من تاريخ بدء المتابعة مع Odoo لكل عقد فقط",
+  "reconFilterLabel": "تصفية حسب المشكلة",
+  "reconAll": "الكل",
+  "reconListTitle": "المشكلات",
+  "reconKind": {
+    "missing_in_odoo": "غير موجودة في Odoo",
+    "amount_mismatch": "المبلغ مختلف",
+    "paid_mismatch": "المدفوع مختلف",
+    "contract_without_invoices": "بلا فواتير"
+  },
+  "reconHint": {
+    "missing_in_odoo": "صادرة هنا وغير مربوطة بفاتورة في Odoo",
+    "amount_mismatch": "إجمالي فاتورة Odoo يختلف عن الأقساط المربوطة بها",
+    "paid_mismatch": "المدفوع في Odoo يختلف عن المدفوع هنا",
+    "contract_without_invoices": "عقد ساري بدون جدول أقساط"
+  },
+  "reconUnit": "وحدة {unit}",
+  "reconInvoice": "الفاتورة",
+  "reconOdooInvoice": "فاتورة Odoo",
+  "reconDueDate": "الاستحقاق",
+  "reconLocalAmount": "هنا",
+  "reconOdooAmount": "في Odoo",
+  "reconDifference": "الفرق",
+  "reconAllClearTitle": "كل شيء مطابق مع Odoo",
+  "reconAllClearDescription": "كل عقد ساري له أقساط، وكل فاتورة صادرة مطابقة لـ Odoo."
 }

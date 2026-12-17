@@ -35,6 +35,10 @@ function notificationTitle(
       return t('draftContractsTitle');
     case 'expiring_contracts':
       return t('expiringContractsTitle');
+    case 'upcoming_payments':
+      return t('upcomingPaymentsTitle');
+    case 'upcoming_renewals':
+      return t('upcomingRenewalsTitle');
     case 'odoo_sync_issues':
       return t('odooSyncIssuesTitle');
     default:
@@ -61,6 +65,10 @@ function notificationDescription(
       return t('draftContractsDescription', { count: countLabel });
     case 'expiring_contracts':
       return t('expiringContractsDescription', { count: countLabel });
+    case 'upcoming_payments':
+      return t('upcomingPaymentsDescription', { count: countLabel });
+    case 'upcoming_renewals':
+      return t('upcomingRenewalsDescription', { count: countLabel });
     case 'odoo_sync_issues':
       return t('odooSyncIssuesDescription', {
         failed: formatNumber(notification.failedCount ?? 0, locale),

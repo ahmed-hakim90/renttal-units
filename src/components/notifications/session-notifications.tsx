@@ -20,6 +20,8 @@ function toastToneClass(kind: ActionableNotification['kind']) {
   }
   if (
     kind === 'due_invoices'
+    || kind === 'upcoming_payments'
+    || kind === 'upcoming_renewals'
     || kind === 'awaiting_payment'
     || kind === 'partial_payments'
   ) {
@@ -126,6 +128,10 @@ export function SessionNotifications({
             return t('draftContractsTitle');
           case 'expiring_contracts':
             return t('expiringContractsTitle');
+          case 'upcoming_payments':
+            return t('upcomingPaymentsTitle');
+          case 'upcoming_renewals':
+            return t('upcomingRenewalsTitle');
           case 'odoo_sync_issues':
             return t('odooSyncIssuesTitle');
           default:
@@ -147,6 +153,10 @@ export function SessionNotifications({
             return t('draftContractsDescription', { count: countLabel });
           case 'expiring_contracts':
             return t('expiringContractsDescription', { count: countLabel });
+          case 'upcoming_payments':
+            return t('upcomingPaymentsDescription', { count: countLabel });
+          case 'upcoming_renewals':
+            return t('upcomingRenewalsDescription', { count: countLabel });
           case 'odoo_sync_issues':
             return t('odooSyncIssuesDescription', {
               failed: formatNumber(notification.failedCount ?? 0, loc),

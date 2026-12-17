@@ -9,6 +9,10 @@ import type {
   LocationStatement,
 } from '@/types/database';
 import { invoicesRepository } from '@/lib/repositories/invoices';
+import { paymentsRepository } from '@/lib/repositories/payments';
+import { buildBillingTrend, trendMonthKeys, type BillingTrend } from '@/lib/rental/billing-trend';
+import { buildOdooReconciliation } from '@/lib/rental/odoo-reconciliation';
+import { isoDate } from '@/lib/rental/contract-renewal';
 import { buildDashboardDebtAgingSummary } from '@/lib/rental/aging';
 import { hasPermission } from '@/lib/auth/permissions';
 import { withSpan, type LogContext } from '@/lib/observability';
@@ -55,6 +59,43 @@ function isOdooDocumentBeforeContractCutover(
 }
 
 export const reportingService = {
+  async getBillingTrend(
+    auth: AuthContext,
+    ctx: LogContext,
+    filters?: { locationId?: string },
+  ): Promise<BillingTrend | null> {
+    if (!hasPermission(auth, 'invoices.view')) return null;
+    return withSpan('reportingService.getBillingTrend', { ...ctx, service: 'reporting' }, async () => {
+      const todayIso = isoDate(new Date());
+      const startDate = `${trendMonthKeys(todayIso)[0]}-01`;
+      const [invoices, payments] = await Promise.all([
+        invoicesRepository.findBilledSince(startDate, ctx, filters),
+        paymentsRepository.findSince(startDate, ctx, filters),
+      ]);
+      return buildBillingTrend(invoices, payments, todayIso);
+    });
+  },
+
+  async getOdooReconciliation(auth: AuthContext, ctx: LogContext) {
+    return withSpan('reportingService.getOdooReconciliation', { ...ctx, service: 'reporting' }, async () => {
+      const { contractsRepository } = await import('@/lib/repositories/contracts');
+      const contracts = await contractsRepository.findActive(ctx);
+      const { issues, summary } = buildOdooReconciliation(contracts);
+      const byId = new Map(contracts.map((contract) => [contract.id, contract]));
+      return {
+        summary,
+        issues: issues.map((issue) => {
+          const contract = byId.get(issue.contractId);
+          return {
+            ...issue,
+            tenantName: contract?.tenant?.full_name ?? null,
+            unitNumber: contract?.unit?.unit_number ?? null,
+          };
+        }),
+      };
+    });
+  },
+
   async getDebtAgingInvoices(
     auth: AuthContext,
     ctx: LogContext,

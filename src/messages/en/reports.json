@@ -70,5 +70,33 @@
   "exportSummarySheet": "Summary",
   "exportDetailSheet": "Details",
   "exportBucketSummary": "Aging Bucket Summary",
-  "exportUnitMatrix": "Aging Summary by Unit"
+  "exportUnitMatrix": "Aging Summary by Unit",
+  "reconTitle": "Odoo reconciliation",
+  "reconSubtitle": "Active contracts whose invoices do not match Odoo. Read-only, nothing is changed.",
+  "reconSummaryTitle": "What needs a look",
+  "reconSummaryDescription": "Issued invoices from each contract's Odoo tracking start date only",
+  "reconFilterLabel": "Filter by issue",
+  "reconAll": "All",
+  "reconListTitle": "Issues",
+  "reconKind": {
+    "missing_in_odoo": "Missing in Odoo",
+    "amount_mismatch": "Amount differs",
+    "paid_mismatch": "Paid amount differs",
+    "contract_without_invoices": "No invoices"
+  },
+  "reconHint": {
+    "missing_in_odoo": "Issued here but not linked to an invoice in Odoo",
+    "amount_mismatch": "The Odoo invoice total differs from the instalments linked to it",
+    "paid_mismatch": "The paid amount in Odoo differs from the paid amount here",
+    "contract_without_invoices": "Active contract with no instalment schedule"
+  },
+  "reconUnit": "Unit {unit}",
+  "reconInvoice": "Invoice",
+  "reconOdooInvoice": "Odoo invoice",
+  "reconDueDate": "Due date",
+  "reconLocalAmount": "Here",
+  "reconOdooAmount": "In Odoo",
+  "reconDifference": "Difference",
+  "reconAllClearTitle": "Everything matches Odoo",
+  "reconAllClearDescription": "Every active contract has instalments and every issued invoice matches Odoo."
 }

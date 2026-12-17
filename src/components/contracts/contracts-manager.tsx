@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { formatCurrency, formatDate } from '@/lib/i18n/format';
 import { getContractDisplayStatus } from '@/lib/rental/calculations';
 import { isContractExpiringSoon } from '@/lib/rental/contract-expiry';
+import { getContractRenewalInfo, isInRenewalWindow } from '@/lib/rental/contract-renewal';
 import { getInvoiceDisplayStatus, hasOverdueInvoice } from '@/lib/rental/invoice-display';
 import { matchesSearch } from '@/lib/search/matches-search';
 import { Link } from '@/lib/i18n/navigation';
@@ -120,6 +121,7 @@ export function ContractsManager({
   const search = useListSearchValue();
   const searchParams = useSearchParams();
   const expiringOnly = searchParams.get('expiring') === '30';
+  const renewalsOnly = searchParams.get('expiring') === '90';
   const draftOnly = searchParams.get('status') === 'draft';
   const [cancelOpen, setCancelOpen] = useState(false);
   const [deleteDraftOpen, setDeleteDraftOpen] = useState(false);
@@ -133,6 +135,7 @@ export function ContractsManager({
   const visibleContracts = useMemo(() => {
     return contracts.filter((contract) => {
       if (expiringOnly && !isContractExpiringSoon(contract)) return false;
+      if (renewalsOnly && !isInRenewalWindow(contract)) return false;
       if (draftOnly && contract.status !== 'draft') return false;
       return matchesSearch(search, [
       contract.contract_number,
@@ -198,7 +201,7 @@ export function ContractsManager({
       ...(contract.attachments ?? []).map((attachment) => attachment.original_filename),
     ]);
     });
-  }, [contracts, draftOnly, expiringOnly, search, t, tc, ts]);
+  }, [contracts, draftOnly, expiringOnly, renewalsOnly, search, t, tc, ts]);
 
   function getActionErrorMessage(error: string) {
     if (error === 'featureDisabled') return tFeature('featureDisabled');
@@ -287,7 +290,8 @@ export function ContractsManager({
 
       <nav aria-label={t('listViews')} className="-mt-2 mb-4 flex gap-1 overflow-x-auto pb-1">
         {([
-          { key: 'all', href: '/contracts', label: t('allContracts'), active: !expiringOnly && !draftOnly },
+          { key: 'all', href: '/contracts', label: t('allContracts'), active: !expiringOnly && !renewalsOnly && !draftOnly },
+          { key: 'renewals', href: '/contracts?expiring=90', label: t('renewalsFilter'), active: renewalsOnly },
           { key: 'expiring', href: '/contracts?expiring=30', label: t('expiringFilter'), active: expiringOnly },
           { key: 'draft', href: '/contracts?status=draft', label: t('draftFilter'), active: draftOnly },
         ] as const).map((view) => (
@@ -311,7 +315,7 @@ export function ContractsManager({
       </nav>
 
       {visibleContracts.length === 0 ? (
-        search.trim() || expiringOnly || draftOnly ? (
+        search.trim() || expiringOnly || renewalsOnly || draftOnly ? (
           <EmptyState variant="search" title={tc('noResults')} />
         ) : (
           <EmptyState
@@ -358,6 +362,7 @@ export function ContractsManager({
                         label={t(getContractDisplayStatus(contract.status, contract.end_date))}
                       />
                       {hasOverdue && <Badge status="overdue" label={ts('overdue')} />}
+                      <RenewalHint contract={contract} locale={loc} />
                     </div>
                   </div>
                   <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
@@ -510,6 +515,7 @@ export function ContractsManager({
                               label={t(getContractDisplayStatus(contract.status, contract.end_date))}
                             />
                             {hasOverdue && <Badge status="overdue" label={ts('overdue')} />}
+                            <RenewalHint contract={contract} locale={loc} />
                           </div>
                         </td>
                         {canEdit && (
@@ -680,5 +686,27 @@ export function ContractsManager({
         )}
       </Modal>
     </>
+  );
+}
+
+function RenewalHint({ contract, locale }: { contract: Contract; locale: Locale }) {
+  const t = useTranslations('contracts');
+  const info = getContractRenewalInfo(contract);
+  if (!info?.inWindow) return null;
+  const noticeOpen = info.stage === 'notice_open';
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium',
+        noticeOpen
+          ? 'border-amber-300/70 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200'
+          : 'border-border bg-muted text-muted-foreground',
+      )}
+      title={t('renewalNoticeHelp')}
+    >
+      {noticeOpen
+        ? t('renewalNoticeBy', { date: formatDate(info.noticeDeadline, locale) })
+        : t('renewalNoticePassed', { days: info.daysToEnd })}
+    </span>
   );
 }

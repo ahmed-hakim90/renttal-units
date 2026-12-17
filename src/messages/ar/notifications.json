@@ -18,5 +18,9 @@
   "expiringContractsTitle": "عقود قرب الانتهاء",
   "expiringContractsDescription": "{count} عقد ينتهي خلال 30 يوم",
   "odooSyncIssuesTitle": "مشاكل مزامنة Odoo",
-  "odooSyncIssuesDescription": "{failed} فشل · {needsReview} تحتاج مراجعة"
+  "odooSyncIssuesDescription": "{failed} فشل · {needsReview} تحتاج مراجعة",
+  "upcomingPaymentsTitle": "تذكير بأقساط قريبة",
+  "upcomingPaymentsDescription": "{count} فاتورة صادرة يحين موعد استحقاقها قريبًا، تابعها قبل أن تتأخر",
+  "upcomingRenewalsTitle": "عقود تحتاج قرار تجديد",
+  "upcomingRenewalsDescription": "{count} عقد ينتهي خلال 90 يومًا وما زال موعد الإخطار مفتوحًا"
 }

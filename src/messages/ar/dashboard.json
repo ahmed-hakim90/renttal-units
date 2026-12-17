@@ -32,7 +32,7 @@
   "maintenanceUnits": "صيانة",
   "dueWithinDays": "مستحق خلال {days} أيام",
   "dueBetweenDays": "مستحق من {from} إلى {to} أيام",
-  "upcomingPayments": "مستحق خلال 30 يوم",
+  "upcomingPayments": "يستحق قريبًا",
   "upcomingPaymentsDesc": "فواتير صادرة تستحق خلال الـ 30 يوم القادمة",
   "locationOccupancyTitle": "إشغال المواقع",
   "locationOccupancySubtitle": "الإشغال التشغيلي حسب الموقع",
@@ -58,5 +58,15 @@
   "actionableActivityDescription": "الأقساط التي تحتاج إصدار فاتورة أو تسجيل دفعة",
   "activityAllClear": "لا يوجد ما يحتاج إجراء هنا",
   "activityAllClearDescription": "كل الأقساط في هذا القسم تمت متابعتها.",
-  "activityShowMore": "عرض {count} أخرى"
+  "activityShowMore": "عرض {count} أخرى",
+  "billingTrendTitle": "المفوتر مقابل المحصّل",
+  "billingTrendDescription": "الفواتير الصادرة حسب شهر الاستحقاق مقابل المدفوعات المستلمة، آخر 12 شهرًا",
+  "billingTrendShowTable": "عرض الجدول",
+  "billingTrendShowChart": "عرض الرسم",
+  "billingTrendBilled": "المفوتر",
+  "billingTrendCollected": "المحصّل",
+  "billingTrendRate": "نسبة التحصيل",
+  "billingTrendEmpty": "لا توجد فواتير صادرة أو مدفوعات في آخر 12 شهرًا",
+  "billingTrendMonth": "الشهر",
+  "billingTrendHint": "مرّر المؤشر أو اضغط على شهر لعرض أرقامه"
 }

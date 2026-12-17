@@ -229,5 +229,29 @@
   "nextDue": "Next instalment",
   "listViews": "Contract views",
   "allContracts": "All contracts",
-  "emptyHint": "Add your first contract to start tracking instalments and collection."
+  "emptyHint": "Add your first contract to start tracking instalments and collection.",
+  "renewalsFilter": "Renewals (90 days)",
+  "renewalNoticeBy": "Notice by {date}",
+  "renewalNoticePassed": "Notice date passed, ends in {days} days",
+  "renewalNoticeHelp": "Ejar asks for 60 days' written notice before the end date if a party does not want to renew",
+  "renewalAndEjar": "Renewal and Ejar",
+  "renewalWindowTitle": "Ends in {days} days",
+  "renewalNoticeOpen": "Decide on renewal and send any non-renewal notice by {date} ({days} days left, {noticeDays} days before the end date).",
+  "renewalNoticeClosed": "The non-renewal notice date ({date}, {noticeDays} days before the end) has passed. Check the contract terms before deciding.",
+  "renewalNoticeDeadline": "Non-renewal notice by",
+  "ejarContractNumber": "Ejar contract number",
+  "ejarRegistrationStatus": "Ejar registration",
+  "ejarStatus": {
+    "not_registered": "Not registered",
+    "pending": "Pending",
+    "registered": "Registered"
+  },
+  "ejarNotSet": "Not set",
+  "ejarEdit": "Edit",
+  "ejarSave": "Save",
+  "ejarCancel": "Cancel",
+  "ejarHelp": "Optional. For your reference only, it does not affect invoices.",
+  "ejarSaved": "Ejar details saved",
+  "ejarNotReady": "Ejar fields are not enabled on the database yet",
+  "ejarSaveFailed": "Could not save Ejar details"
 }

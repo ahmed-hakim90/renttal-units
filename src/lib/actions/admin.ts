@@ -215,6 +215,20 @@ export async function getDashboardDebtAging(locale: string, filters?: { location
   return reportingService.getDashboardDebtAgingSummary(auth, ctx, filters);
 }
 
+export async function getBillingTrend(locale: string, filters?: { locationId?: string }) {
+  const auth = await requirePermission(locale, 'invoices.view', await getCtx());
+  const ctx = { ...await getCtx(), user_id: auth.userId, role: auth.role };
+  return reportingService.getBillingTrend(auth, ctx, filters);
+}
+
+export async function getOdooReconciliationReport(locale: string) {
+  const auth = await requirePermission(locale, 'reports.view', await getCtx());
+  const ctx = { ...await getCtx(), user_id: auth.userId, role: auth.role };
+  const disabled = await requireFeatureEnabled(ctx, 'reports_operational');
+  if (disabled) return null;
+  return reportingService.getOdooReconciliation(auth, ctx);
+}
+
 export async function getDashboardOdooHealth(locale: string) {
   const auth = await requirePermission(locale, 'odoo.manage', await getCtx());
   const ctx = { ...await getCtx(), user_id: auth.userId, role: auth.role };

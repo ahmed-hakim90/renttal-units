@@ -127,7 +127,8 @@
     "auditLogs": "سجل التدقيق",
     "featureFlags": "خصائص النظام",
     "settings": "الإعدادات",
-    "more": "المزيد"
+    "more": "المزيد",
+    "odooReconciliation": "المطابقة مع Odoo"
   },
   "language": {
     "en": "English",

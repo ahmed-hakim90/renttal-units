@@ -325,6 +325,51 @@ export const invoicesRepository = {
     };
   },
 
+  /** Issued invoices still unpaid whose due date falls from today through the next `days` days. */
+  async findUpcomingIssued(
+    days: number,
+    ctx: LogContext,
+    filters?: { locationId?: string },
+  ): Promise<Invoice[]> {
+    const today = new Date().toISOString().split('T')[0];
+    const future = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from('invoices')
+      .select(INVOICE_SELECT)
+      .gte('due_date', today)
+      .lte('due_date', future)
+      .in('status', ['invoice_issued', 'partially_paid'])
+      .order('due_date');
+    if (error) throw error;
+    return filterInvoicesByLocation(
+      (data ?? []).filter((inv) => Number(inv.amount) - Number(inv.paid_amount) > 0),
+      filters?.locationId,
+    );
+  },
+
+  /** Issued invoices with a due date on or after `startDate` (for the billed vs collected trend). */
+  async findBilledSince(
+    startDate: string,
+    ctx: LogContext,
+    filters?: { locationId?: string },
+  ): Promise<Array<{ due_date: string; amount: number; status: string }>> {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from('invoices')
+      .select('due_date, amount, status, unit:units(location_id)')
+      .gte('due_date', startDate)
+      .neq('status', 'due');
+    if (error) throw error;
+    return (data ?? [])
+      .filter((row) => {
+        if (!filters?.locationId) return true;
+        const unit = Array.isArray(row.unit) ? row.unit[0] : row.unit;
+        return unit?.location_id === filters.locationId;
+      })
+      .map((row) => ({ due_date: row.due_date, amount: Number(row.amount), status: row.status }));
+  },
+
   async findScheduledDueWithin(
     days: number,
     ctx: LogContext,
