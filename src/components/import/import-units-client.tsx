@@ -98,7 +98,7 @@ export function ImportUnitsClient({ locale, canEdit }: { locale: string; canEdit
         <div className="overflow-hidden rounded-2xl border border-border">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[36rem] text-sm">
-              <thead className="bg-muted/50">
+              <thead className="bg-muted/60 text-xs text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 text-start">{t('row')}</th>
                   <th className="px-4 py-3 text-start">{t('unitNumber')}</th>

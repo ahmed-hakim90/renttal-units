@@ -218,7 +218,7 @@ export function ImportContractsClient({ locale, canEdit }: { locale: string; can
             </p>
           </div>
           <table className="w-full text-sm">
-            <thead className="bg-muted/50">
+            <thead className="bg-muted/60 text-xs text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 text-start">#</th>
                 <th className="px-4 py-3 text-start">{t('importAction')}</th>

@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl';
 import { Download } from 'lucide-react';
 import { getLocationStatement } from '@/lib/actions/admin';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Metric, Section } from '@/components/ui/section';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Badge } from '@/components/ui/badge';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/i18n/format';
@@ -168,25 +169,22 @@ export function LocationStatementReport({
 
       {!isPending && statement && totals && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="surface-panel grid grid-cols-2 gap-px overflow-hidden bg-border/70 sm:grid-cols-3 xl:grid-cols-4">
             {summaryCards.map((card) => (
-              <Card key={card.key}>
-                <CardTitle className="text-sm text-muted-foreground">{card.label}</CardTitle>
-                <p className="mt-2 text-2xl font-bold">{card.value}</p>
-              </Card>
+              <div key={card.key} className="bg-card p-4">
+                <Metric label={card.label} value={card.value} />
+              </div>
             ))}
           </div>
 
-          <Card className="overflow-hidden p-0">
-            <div className="border-b border-border px-6 py-4">
-              <CardTitle>{t('locationStatementDetails')}</CardTitle>
-              <CardDescription className="mt-1">
-                {getLocationName(statement.location, locale)}
-              </CardDescription>
-            </div>
+          <Section
+            title={t('locationStatementDetails')}
+            description={getLocationName(statement.location, locale)}
+            flush
+          >
 
             {statement.units.length === 0 ? (
-              <p className="p-6 text-muted-foreground">{t('noData')}</p>
+              <EmptyState bare title={t('noData')} />
             ) : (
               <>
                 <div className="grid gap-3 p-3 md:hidden">
@@ -247,7 +245,7 @@ export function LocationStatementReport({
 
                 <div className="hidden overflow-x-auto md:block">
                   <table className="w-full min-w-[1100px] text-sm">
-                  <thead className="bg-muted/50">
+                  <thead className="bg-muted/60 text-xs text-muted-foreground">
                     <tr>
                       <th className="px-4 py-3 text-start">{t('unit')}</th>
                       <th className="px-4 py-3 text-start">{t('status')}</th>
@@ -302,7 +300,7 @@ export function LocationStatementReport({
                 </div>
               </>
             )}
-          </Card>
+          </Section>
         </>
       )}
     </div>
