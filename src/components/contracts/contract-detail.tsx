@@ -1,16 +1,19 @@
 import {
   ArrowLeft,
+  CalendarRange,
   ExternalLink,
   FileText,
   Home,
   Pencil,
   ReceiptText,
   UserRound,
+  Wallet,
 } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { Badge } from '@/components/ui/badge';
 import { buttonStyles } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Metric, Section } from '@/components/ui/section';
+import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/layout/page-header';
 import { Link } from '@/lib/i18n/navigation';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/i18n/format';
@@ -152,6 +155,23 @@ export async function ContractDetail({
       }))
     : projectedSchedule;
 
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const billedTotal = scheduleRows.reduce((sum, row) => sum + row.amount, 0);
+  const paidTotal = scheduleRows.reduce((sum, row) => sum + row.paidAmount, 0);
+  const remainingTotal = Math.max(0, billedTotal - paidTotal);
+  const overdueTotal = scheduleRows
+    .filter((row) => row.status === 'overdue')
+    .reduce((sum, row) => sum + Math.max(0, row.amount - row.paidAmount), 0);
+  const paidShare = billedTotal > 0 ? Math.min(100, Math.round((paidTotal / billedTotal) * 100)) : 0;
+  const nextDue = scheduleRows.find((row) => row.status !== 'fully_paid' && row.dueDate >= todayIso)
+    ?? scheduleRows.find((row) => row.status !== 'fully_paid');
+  const daysToEnd = contract.end_date
+    ? Math.ceil(
+        (new Date(`${contract.end_date}T00:00:00`).getTime() - new Date(`${todayIso}T00:00:00`).getTime())
+        / (24 * 60 * 60 * 1000),
+      )
+    : null;
+
   return (
     <div>
       <PageHeader
@@ -162,6 +182,27 @@ export async function ContractDetail({
           contractUnitLabels(contract),
           locationName(contract, locale),
         ].filter(Boolean).join(' · ')}
+        meta={(
+          <>
+            <Badge status={displayStatus} label={t(displayStatus)} />
+            <span className="num inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+              <CalendarRange className="size-3.5" />
+              {contract.start_date ? formatDate(contract.start_date, loc) : '—'}
+              {' – '}
+              {contract.end_date ? formatDate(contract.end_date, loc) : '—'}
+            </span>
+            {daysToEnd !== null && daysToEnd >= 0 && displayStatus === 'active' && (
+              <span
+                className={cn(
+                  'num inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium',
+                  daysToEnd <= 90 ? 'bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-100' : 'bg-muted text-muted-foreground',
+                )}
+              >
+                {t('daysToEnd', { days: formatNumber(daysToEnd, loc) })}
+              </span>
+            )}
+          </>
+        )}
         actions={(
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             {canEdit && contract.status === 'draft' && (
@@ -192,42 +233,74 @@ export async function ContractDetail({
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(28rem,0.95fr)]">
         <div className="min-w-0 space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Card className="p-3 sm:p-4">
-              <CardDescription className="text-xs">{t('status')}</CardDescription>
-              <div className="mt-2">
-                <Badge status={displayStatus} label={t(displayStatus)} />
+          <Section
+            title={t('collectionSummary')}
+            description={isProjectedSchedule ? t('draftScheduleHint') : undefined}
+            icon={<Wallet />}
+          >
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              <Metric label={t('totalAmount')} value={formatCurrency(Number(contract.total_amount), loc)} />
+              <Metric label={t('paidAmount')} value={formatCurrency(paidTotal, loc)} tone="success" />
+              <Metric label={t('remainingAmount')} value={formatCurrency(remainingTotal, loc)} />
+              <Metric
+                label={t('overdueAmount')}
+                value={formatCurrency(overdueTotal, loc)}
+                tone={overdueTotal > 0 ? 'danger' : 'muted'}
+              />
+            </div>
+            {billedTotal > 0 && (
+              <div className="mt-5">
+                <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
+                  <span>{t('paidShare')}</span>
+                  <span className="num font-semibold text-foreground">{formatNumber(paidShare, loc)}%</span>
+                </div>
+                <div className="meter">
+                  <span className="bg-brand-teal" style={{ width: `${paidShare}%` }} />
+                </div>
               </div>
-            </Card>
-            <Card className="p-3 sm:p-4">
-              <CardDescription className="text-xs">{t('totalAmount')}</CardDescription>
-              <CardTitle className="mt-1.5 text-sm sm:text-base">
-                {formatCurrency(Number(contract.total_amount), loc)}
-              </CardTitle>
-            </Card>
-            <Card className="p-3 sm:p-4">
-              <CardDescription className="text-xs">{t('paymentCycle')}</CardDescription>
-              <CardTitle className="mt-1.5 text-sm sm:text-base">
-                {tc(`paymentCycle.${contract.payment_cycle}`)}
-              </CardTitle>
-            </Card>
-            <Card className="p-3 sm:p-4">
-              <CardDescription className="text-xs">{t('taxMode')}</CardDescription>
-              <CardTitle className="mt-1.5 text-sm sm:text-base">
-                {t(contract.tax_mode === 'taxable' ? 'taxable' : 'nonTaxable')}
-              </CardTitle>
-            </Card>
-          </div>
+            )}
+            <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-border/70 pt-4 text-sm lg:grid-cols-4">
+              <div>
+                <dt className="text-xs font-medium text-muted-foreground">{t('nextDue')}</dt>
+                <dd className="num mt-1 font-semibold">
+                  {nextDue ? formatDate(nextDue.dueDate, loc) : '—'}
+                </dd>
+                {nextDue && (
+                  <dd className="num text-xs text-muted-foreground">
+                    {formatCurrency(Math.max(0, nextDue.amount - nextDue.paidAmount), loc)}
+                  </dd>
+                )}
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-muted-foreground">{t('paymentCycle')}</dt>
+                <dd className="mt-1 font-semibold">{tc(`paymentCycle.${contract.payment_cycle}`)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-muted-foreground">{t('taxMode')}</dt>
+                <dd className="mt-1 font-semibold">
+                  {t(contract.tax_mode === 'taxable' ? 'taxable' : 'nonTaxable')}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-muted-foreground">{t('schedule')}</dt>
+                <dd className="num mt-1 font-semibold">
+                  {isProjectedSchedule
+                    ? t('plannedInvoiceCount', { count: scheduleRows.length })
+                    : t('invoiceCount', { count: scheduleRows.length })}
+                </dd>
+              </div>
+            </dl>
+          </Section>
 
           <section className="surface-panel overflow-hidden">
-            <div className="flex items-center gap-2.5 border-b border-border px-4 py-3">
+            <div className="flex items-center gap-3 border-b border-border/70 px-4 py-3.5 sm:px-5">
               <UserRound className="size-4 text-muted-foreground" />
-              <h2 className="text-sm font-semibold">{t('contractDetails')}</h2>
+              <h2 className="text-[0.95rem] font-semibold tracking-tight">{t('contractDetails')}</h2>
             </div>
-            <dl className="grid gap-x-5 gap-y-3 px-4 py-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            <dl className="detail-list px-4 py-4 sm:px-5">
               <div>
-                <dt className="text-xs text-muted-foreground">{t('period')}</dt>
-                <dd className="mt-0.5 font-medium">
+                <dt>{t('period')}</dt>
+                <dd>
                   {contract.start_date ? formatDate(contract.start_date, loc) : '—'}
                   {' - '}
                   {contract.end_date ? formatDate(contract.end_date, loc) : '—'}
@@ -235,16 +308,16 @@ export async function ContractDetail({
               </div>
               {contract.odoo_tracking_start_date && (
                 <div>
-                  <dt className="text-xs text-muted-foreground">{t('odooTrackingStartDate')}</dt>
-                  <dd className="mt-0.5 font-medium">
+                  <dt>{t('odooTrackingStartDate')}</dt>
+                  <dd>
                     {formatDate(contract.odoo_tracking_start_date, loc)}
                   </dd>
                 </div>
               )}
               {rentIncreaseCondition && (
                 <div>
-                  <dt className="text-xs text-muted-foreground">{t('paymentConditionsSection')}</dt>
-                  <dd className="mt-0.5 font-medium">
+                  <dt>{t('paymentConditionsSection')}</dt>
+                  <dd>
                     {rentIncreaseCondition.enabled
                       ? t('rentIncreaseSummary', {
                           years: rentIncreaseCondition.applies_after_months / 12,
@@ -257,14 +330,14 @@ export async function ContractDetail({
               {contract.status === 'cancelled' && (
                 <>
                   <div>
-                    <dt className="text-xs text-muted-foreground">{t('cancellationDate')}</dt>
-                    <dd className="mt-0.5 font-medium">
+                    <dt>{t('cancellationDate')}</dt>
+                    <dd>
                       {contract.cancellation_date ? formatDate(contract.cancellation_date, loc) : '—'}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-muted-foreground">{t('cancellationHandling')}</dt>
-                    <dd className="mt-0.5 font-medium">
+                    <dt>{t('cancellationHandling')}</dt>
+                    <dd>
                       {contract.cancellation_handling
                         ? t(contract.cancellation_handling === 'prorate_current'
                           ? 'prorateCurrent'
@@ -275,33 +348,33 @@ export async function ContractDetail({
                 </>
               )}
               <div>
-                <dt className="text-xs text-muted-foreground">{t('tenantName')}</dt>
-                <dd className="mt-0.5 font-medium" dir="auto">{contract.tenant?.full_name ?? '—'}</dd>
+                <dt>{t('tenantName')}</dt>
+                <dd dir="auto">{contract.tenant?.full_name ?? '—'}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">{t('tenantPhone')}</dt>
-                <dd className="mt-0.5 font-medium" dir="ltr">{contract.tenant?.phone ?? '—'}</dd>
+                <dt>{t('tenantPhone')}</dt>
+                <dd dir="ltr">{contract.tenant?.phone ?? '—'}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">{t('tenantEmail')}</dt>
-                <dd className="mt-0.5 break-words font-medium" dir="ltr">{contract.tenant?.email ?? '—'}</dd>
+                <dt>{t('tenantEmail')}</dt>
+                <dd className="break-words" dir="ltr">{contract.tenant?.email ?? '—'}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">{t('tenantNationalId')}</dt>
-                <dd className="mt-0.5 font-medium" dir="ltr">{contract.tenant?.national_id ?? '—'}</dd>
+                <dt>{t('tenantNationalId')}</dt>
+                <dd dir="ltr">{contract.tenant?.national_id ?? '—'}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">{t('notes')}</dt>
-                <dd className="mt-0.5 whitespace-pre-wrap font-medium" dir="auto">{contract.notes ?? '—'}</dd>
+                <dt>{t('notes')}</dt>
+                <dd className="whitespace-pre-wrap" dir="auto">{contract.notes ?? '—'}</dd>
               </div>
             </dl>
           </section>
 
           <section className="surface-panel overflow-hidden">
-            <div className="flex items-center gap-2.5 border-b border-border px-4 py-3">
+            <div className="flex items-center gap-3 border-b border-border/70 px-4 py-3.5 sm:px-5">
               <Home className="size-4 text-muted-foreground" />
               <div>
-                <h2 className="text-sm font-semibold">{t('linesSection')}</h2>
+                <h2 className="text-[0.95rem] font-semibold tracking-tight">{t('linesSection')}</h2>
                 <p className="text-xs text-muted-foreground">
                   {t('lineCount', { count: contract.lines?.length ?? 0 })}
                 </p>
@@ -338,10 +411,10 @@ export async function ContractDetail({
           </section>
 
           <section className="surface-panel overflow-hidden">
-            <div className="flex items-center gap-2.5 border-b border-border px-4 py-3">
+            <div className="flex items-center gap-3 border-b border-border/70 px-4 py-3.5 sm:px-5">
               <ReceiptText className="size-4 text-muted-foreground" />
               <div>
-                <h2 className="text-sm font-semibold">{t('schedule')}</h2>
+                <h2 className="text-[0.95rem] font-semibold tracking-tight">{t('schedule')}</h2>
                 <p className="text-xs text-muted-foreground">
                   {isProjectedSchedule
                     ? t('plannedInvoiceCount', { count: scheduleRows.length })
@@ -355,33 +428,40 @@ export async function ContractDetail({
               </p>
             )}
             {scheduleRows.length === 0 ? (
-              <p className="px-4 py-8 text-center text-sm text-muted-foreground">{t('noInvoices')}</p>
+              <EmptyState bare className="py-10" icon={<ReceiptText />} title={t('noInvoices')} />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[42rem] text-xs">
-                  <thead className="bg-muted/50">
+                <table className="num w-full min-w-[42rem] text-[0.8125rem]">
+                  <thead className="bg-muted/60 text-xs text-muted-foreground">
                     <tr>
-                      <th className="px-4 py-2 text-start font-medium">{t('period')}</th>
-                      <th className="px-4 py-2 text-start font-medium">{t('dueDate')}</th>
-                      <th className="px-4 py-2 text-start font-medium">{t('amount')}</th>
-                      <th className="px-4 py-2 text-start font-medium">{t('paidAmount')}</th>
-                      <th className="px-4 py-2 text-start font-medium">{t('status')}</th>
+                      <th className="px-4 py-2.5 text-start font-semibold">{t('period')}</th>
+                      <th className="px-4 py-2.5 text-start font-semibold">{t('dueDate')}</th>
+                      <th className="px-4 py-2.5 text-start font-semibold">{t('amount')}</th>
+                      <th className="px-4 py-2.5 text-start font-semibold">{t('paidAmount')}</th>
+                      <th className="px-4 py-2.5 text-start font-semibold">{t('status')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {scheduleRows.map((row) => (
-                      <tr key={row.key} className="border-t border-border">
-                        <td className="whitespace-nowrap px-4 py-2">
+                      <tr
+                        key={row.key}
+                        className={cn(
+                          'border-t border-border/70 transition-colors hover:bg-muted/40',
+                          row.status === 'overdue' && 'bg-red-50/40',
+                          nextDue?.key === row.key && 'bg-sky-50/60',
+                        )}
+                      >
+                        <td className="whitespace-nowrap px-4 py-2.5">
                           {formatDate(row.periodStart, loc)} – {formatDate(row.periodEnd, loc)}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-2">{formatDate(row.dueDate, loc)}</td>
-                        <td className="whitespace-nowrap px-4 py-2 tabular-nums">
+                        <td className="whitespace-nowrap px-4 py-2.5">{formatDate(row.dueDate, loc)}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 tabular-nums">
                           {formatCurrency(row.amount, loc)}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-2 tabular-nums">
+                        <td className="whitespace-nowrap px-4 py-2.5 tabular-nums">
                           {formatCurrency(row.paidAmount, loc)}
                         </td>
-                        <td className="px-4 py-2">
+                        <td className="px-4 py-2.5">
                           <Badge status={row.status} label={ts(row.status)} className="text-[11px]" />
                         </td>
                       </tr>
@@ -395,9 +475,9 @@ export async function ContractDetail({
 
         <aside className="min-w-0 xl:sticky xl:top-6 xl:self-start">
           <section className="surface-panel overflow-hidden">
-            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+            <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3.5 sm:px-5">
               <div className="min-w-0">
-                <h2 className="text-sm font-semibold">{t('documentPreview')}</h2>
+                <h2 className="text-[0.95rem] font-semibold tracking-tight">{t('documentPreview')}</h2>
                 {selectedAttachment && (
                   <p className="mt-0.5 truncate text-xs text-muted-foreground" dir="auto">
                     {selectedAttachment.original_filename}

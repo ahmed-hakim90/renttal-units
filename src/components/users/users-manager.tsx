@@ -25,8 +25,9 @@ import { formatDate } from '@/lib/i18n/format';
 import { useRouter } from '@/lib/i18n/navigation';
 import { type Locale } from '@/lib/i18n/routing';
 import { toast } from 'sonner';
-import { Eye, Plus } from 'lucide-react';
+import { Eye, Plus, UserCog } from 'lucide-react';
 import type { AuditLogReadModel, Profile, RoleSummary } from '@/types/database';
+import { EmptyState } from '@/components/ui/empty-state';
 
 function isUserActive(user: Profile) {
   return user.is_active !== false;
@@ -254,7 +255,7 @@ export function UsersManager({
       )}
 
       {users.length === 0 ? (
-        <div className="surface-panel px-6 py-12 text-center text-muted-foreground">{t('empty')}</div>
+        <EmptyState icon={<UserCog />} title={t('empty')} />
       ) : (
         <>
           <div className="grid gap-3 md:hidden">

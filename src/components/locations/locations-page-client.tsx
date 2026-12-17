@@ -12,8 +12,9 @@ import { searchOdooAnalyticAccounts } from '@/lib/actions/odoo';
 import { useSingleSubmit } from '@/lib/hooks/use-single-submit';
 import { matchesSearch } from '@/lib/search/matches-search';
 import { toast } from 'sonner';
-import { Plus, Pencil, Search, Trash2, X } from 'lucide-react';
+import { MapPin, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import type { Location } from '@/types/database';
+import { EmptyState } from '@/components/ui/empty-state';
 
 type OdooAnalyticResult = {
   id: number;
@@ -160,9 +161,11 @@ export function LocationsPageClient({
       </div>
 
       {visibleLocations.length === 0 ? (
-        <div className="surface-panel px-6 py-12 text-center text-muted-foreground">
-          {search.trim() ? tc('noResults') : t('empty')}
-        </div>
+        search.trim() ? (
+          <EmptyState variant="search" title={tc('noResults')} />
+        ) : (
+          <EmptyState icon={<MapPin />} title={t('empty')} />
+        )
       ) : (
         <>
           <div className="grid gap-3 md:hidden">

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Plus, Pencil, Trash2, Shield } from 'lucide-react';
+import { Pencil, Plus, Shield, ShieldCheck, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,6 +16,7 @@ import {
 } from '@/lib/auth/permissions';
 import { createRole, deleteRole, updateRole } from '@/lib/actions/roles';
 import type { RoleSummary } from '@/types/database';
+import { EmptyState } from '@/components/ui/empty-state';
 
 const CATEGORY_ORDER: PermissionCategory[] = [
   'locations',
@@ -157,7 +158,7 @@ export function RolesManager({
       )}
 
       {roles.length === 0 ? (
-        <div className="surface-panel px-6 py-12 text-center text-muted-foreground">{t('empty')}</div>
+        <EmptyState icon={<ShieldCheck />} title={t('empty')} />
       ) : (
         <div className="space-y-3">
           {roles.map((role) => (

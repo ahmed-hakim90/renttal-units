@@ -220,5 +220,14 @@
     "conditionAfterYearsInvalid": "Years must be a whole number from 1 to 100",
     "conditionAfterContractEnd": "The increase must start before the contract ends",
     "conditionPercentageInvalid": "Increase percentage must be greater than zero and no more than 1000%"
-  }
+  },
+  "daysToEnd": "Ends in {days} days",
+  "collectionSummary": "Collection summary",
+  "remainingAmount": "Remaining",
+  "overdueAmount": "Overdue",
+  "paidShare": "Paid share of instalments",
+  "nextDue": "Next instalment",
+  "listViews": "Contract views",
+  "allContracts": "All contracts",
+  "emptyHint": "Add your first contract to start tracking instalments and collection."
 }

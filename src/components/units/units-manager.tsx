@@ -27,11 +27,12 @@ import {
   suggestUnitForOdooProduct,
 } from '@/lib/odoo/product-match';
 import { toast } from 'sonner';
-import { Building2, Clock3, Link2, MapPin, PackageSearch, Plus, Pencil, RefreshCw, Search, Sparkles, Trash2 } from 'lucide-react';
+import { Building2, Clock3, Link2, MapPin, PackageSearch, Pencil, Plus, RefreshCw, Search, Sparkles, Trash2 } from 'lucide-react';
 import { formatDate } from '@/lib/i18n/format';
 import { matchesSearch } from '@/lib/search/matches-search';
 import type { Unit, Location, OdooServiceProduct, UnitStatus } from '@/types/database';
 import type { Locale } from '@/lib/i18n/routing';
+import { EmptyState } from '@/components/ui/empty-state';
 
 type ManualUnitStatus = Extract<UnitStatus, 'vacant' | 'maintenance'>;
 const MANUAL_UNIT_STATUSES: ManualUnitStatus[] = ['vacant', 'maintenance'];
@@ -553,9 +554,11 @@ export function UnitsManager({
       </div>
 
       {visibleUnits.length === 0 ? (
-        <div className="surface-panel px-6 py-12 text-center text-muted-foreground">
-          {search.trim() ? tc('noResults') : t('empty')}
-        </div>
+        search.trim() ? (
+          <EmptyState variant="search" title={tc('noResults')} />
+        ) : (
+          <EmptyState icon={<Building2 />} title={t('empty')} />
+        )
       ) : (
         <>
         <div className="grid gap-3 md:hidden">

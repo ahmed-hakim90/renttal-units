@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Download, Eye, FileText, Trash2 } from 'lucide-react';
+import { EmptyState } from '@/components/ui/empty-state';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { SearchableSelect } from '@/components/ui/searchable-select';
@@ -142,7 +143,7 @@ export function DocumentsTable({
   }
 
   if (attachments.length === 0) {
-    return <p className="text-sm text-muted-foreground">{t('empty')}</p>;
+    return <EmptyState icon={<FileText />} title={t('empty')} />;
   }
 
   return (
