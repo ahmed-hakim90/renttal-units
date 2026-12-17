@@ -51,5 +51,12 @@
   "draftContractsDescription": "{count} draft contracts waiting for activation",
   "odooHealthTitle": "Odoo sync issues",
   "odooHealthDescription": "{failed} failed · {needsReview} need review",
-  "syncDueInvoices": "Sync due invoices"
+  "syncDueInvoices": "Sync due invoices",
+  "portfolioTitle": "Portfolio",
+  "portfolioDescription": "Upcoming dues, contracts and expected revenue",
+  "debtAgingDescription": "Overdue amounts grouped by how late they are",
+  "actionableActivityDescription": "Instalments that need an invoice issued or a payment recorded",
+  "activityAllClear": "Nothing needs action here",
+  "activityAllClearDescription": "Every instalment in this group has been followed up.",
+  "activityShowMore": "Show {count} more"
 }

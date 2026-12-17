@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/lib/i18n/navigation';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Section } from '@/components/ui/section';
 import { buttonStyles } from '@/components/ui/button';
 import { formatCurrency, formatNumber } from '@/lib/i18n/format';
 import type { Locale } from '@/lib/i18n/routing';
@@ -8,10 +8,10 @@ import type { DashboardDebtAgingSummary } from '@/types/database';
 import { AlertTriangle } from 'lucide-react';
 
 const BUCKETS = [
-  { key: 'days1to30' as const, reportKey: 'days1to30' },
-  { key: 'days31to60' as const, reportKey: 'days31to60' },
-  { key: 'days61to90' as const, reportKey: 'days61to90' },
-  { key: 'over90' as const, reportKey: 'over90' },
+  { key: 'days1to30' as const, reportKey: 'days1to30', color: 'bg-amber-400' },
+  { key: 'days31to60' as const, reportKey: 'days31to60', color: 'bg-orange-500' },
+  { key: 'days61to90' as const, reportKey: 'days61to90', color: 'bg-red-500' },
+  { key: 'over90' as const, reportKey: 'over90', color: 'bg-red-800' },
 ];
 
 export async function DebtAgingSummary({
@@ -27,46 +27,54 @@ export async function DebtAgingSummary({
   const tr = await getTranslations('reports');
   const loc = locale as Locale;
 
+  const total = summary.totalOutstanding;
+  const share = (amount: number) => (total > 0 ? Math.max(0, (amount / total) * 100) : 0);
+
   return (
-    <section className="mt-4 rounded-2xl border border-border bg-card p-4 shadow-sm">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="icon-tile bg-red-50 text-red-700">
-            <AlertTriangle className="h-4 w-4" />
-          </div>
-          <div>
-            <h2 className="text-base font-semibold tracking-tight">{t('debtAgingTitle')}</h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {t('totalOutstanding')}:{' '}
-              <span className="font-semibold tabular-nums text-foreground">
-                {formatCurrency(summary.totalOutstanding, loc)}
-              </span>
-            </p>
-          </div>
-        </div>
-        {canNavigate && (
-          <Link href="/reports/debt-aging" className={buttonStyles({ variant: 'outline', size: 'sm' })}>
-            {t('viewDebtAging')}
-          </Link>
-        )}
+    <Section
+      title={t('debtAgingTitle')}
+      description={t('debtAgingDescription')}
+      icon={<AlertTriangle />}
+      actions={canNavigate ? (
+        <Link href="/reports/debt-aging" className={buttonStyles({ variant: 'outline', size: 'sm' })}>
+          {t('viewDebtAging')}
+        </Link>
+      ) : undefined}
+    >
+      <p className="text-xs font-medium text-muted-foreground">{t('totalOutstanding')}</p>
+      <p className="num mt-1 text-2xl font-bold tracking-tight text-foreground">
+        {formatCurrency(total, loc)}
+      </p>
+
+      <div className="meter mt-4 h-2.5" role="img" aria-label={t('debtAgingTitle')}>
+        {BUCKETS.map(({ key, color }) => (
+          summary[key].totalAmount > 0
+            ? <span key={key} className={color} style={{ width: `${share(summary[key].totalAmount)}%` }} />
+            : null
+        ))}
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {BUCKETS.map(({ key, reportKey }) => {
+      <ul className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+        {BUCKETS.map(({ key, reportKey, color }) => {
           const bucket = summary[key];
           return (
-            <Card key={key} className="p-4">
-              <CardDescription>{tr(reportKey)}</CardDescription>
-              <CardTitle className="mt-1 text-xl tabular-nums tracking-tight">
-                {formatCurrency(bucket.totalAmount, loc)}
-              </CardTitle>
-              <p className="mt-1 text-xs font-medium text-muted-foreground">
-                {t('agingInvoiceCount', { count: formatNumber(bucket.count, loc) })}
-              </p>
-            </Card>
+            <li key={key} className="flex items-start gap-2.5">
+              <span aria-hidden="true" className={`mt-1.5 size-2.5 shrink-0 rounded-sm ${color}`} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="truncate text-sm text-muted-foreground">{tr(reportKey)}</span>
+                  <span className="num shrink-0 text-sm font-semibold text-foreground">
+                    {formatCurrency(bucket.totalAmount, loc)}
+                  </span>
+                </div>
+                <p className="num text-xs text-muted-foreground">
+                  {t('agingInvoiceCount', { count: formatNumber(bucket.count, loc) })}
+                </p>
+              </div>
+            </li>
           );
         })}
-      </div>
-    </section>
+      </ul>
+    </Section>
   );
 }

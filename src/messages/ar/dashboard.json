@@ -51,5 +51,12 @@
   "draftContractsDescription": "{count} عقد مسودة بانتظار التفعيل",
   "odooHealthTitle": "مشاكل مزامنة Odoo",
   "odooHealthDescription": "{failed} فشل · {needsReview} تحتاج مراجعة",
-  "syncDueInvoices": "مزامنة المستحقات"
+  "syncDueInvoices": "مزامنة المستحقات",
+  "portfolioTitle": "المحفظة",
+  "portfolioDescription": "المستحقات القادمة والعقود والإيراد المتوقع",
+  "debtAgingDescription": "المبالغ المتأخرة موزعة حسب مدة التأخير",
+  "actionableActivityDescription": "الأقساط التي تحتاج إصدار فاتورة أو تسجيل دفعة",
+  "activityAllClear": "لا يوجد ما يحتاج إجراء هنا",
+  "activityAllClearDescription": "كل الأقساط في هذا القسم تمت متابعتها.",
+  "activityShowMore": "عرض {count} أخرى"
 }

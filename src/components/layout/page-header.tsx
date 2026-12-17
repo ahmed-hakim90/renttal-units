@@ -1,56 +1,45 @@
 import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 
 export function PageHeader({
   title,
   subtitle,
   actions,
+  meta,
   compact = false,
 }: {
   title: string;
   subtitle?: string;
   actions?: ReactNode;
+  /** Small badges or facts shown under the subtitle (status, dates, counts). */
+  meta?: ReactNode;
   compact?: boolean;
 }) {
   return (
     <div
-      className={
-        compact
-          ? 'mb-3 flex min-w-0 flex-col gap-2 border-b border-border pb-2 sm:mb-3 sm:flex-row sm:items-start sm:justify-between sm:pb-2'
-          : 'mb-5 flex min-w-0 flex-col gap-4 border-b border-border pb-4 sm:mb-8 sm:flex-row sm:items-start sm:justify-between sm:pb-6'
-      }
+      className={cn(
+        'page-enter flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between',
+        compact ? 'mb-4 sm:mb-5' : 'mb-5 sm:mb-7',
+      )}
     >
-      <div className="min-w-0 space-y-0.5">
+      <div className="min-w-0">
         <h1
-          className={
-            compact
-              ? 'flex items-center gap-2.5 text-lg font-bold tracking-tight text-foreground sm:text-xl'
-              : 'flex items-center gap-3 text-2xl font-bold tracking-tight text-foreground sm:text-[1.75rem]'
-          }
+          className={cn(
+            'min-w-0 font-bold tracking-tight text-foreground',
+            compact ? 'text-xl leading-8 sm:text-2xl' : 'text-2xl leading-9 sm:text-[1.75rem]',
+          )}
         >
-          <span
-            aria-hidden="true"
-            className={
-              compact
-                ? 'h-5 w-1 shrink-0 rounded-full bg-gradient-to-b from-brand-teal to-brand-gold'
-                : 'h-7 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-brand-teal to-brand-gold'
-            }
-          />
-          <span className="min-w-0">{title}</span>
+          {title}
         </h1>
         {subtitle && (
-          <p
-            className={
-              compact
-                ? 'max-w-2xl text-xs text-muted-foreground'
-                : 'max-w-2xl text-sm text-muted-foreground sm:text-[0.95rem]'
-            }
-          >
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-[0.95rem]">
             {subtitle}
           </p>
         )}
+        {meta && <div className="mt-2.5 flex flex-wrap items-center gap-2">{meta}</div>}
       </div>
       {actions && (
-        <div className="flex w-full shrink-0 flex-col gap-2 [&>*]:w-full sm:w-auto sm:flex-row sm:items-center sm:gap-3 sm:[&>*]:w-auto">
+        <div className="flex w-full shrink-0 flex-col gap-2 [&>*]:w-full sm:w-auto sm:flex-row sm:items-center sm:gap-2.5 sm:[&>*]:w-auto">
           {actions}
         </div>
       )}

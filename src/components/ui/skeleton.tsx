@@ -42,7 +42,7 @@ export function PageHeaderSkeleton({
   withSubtitle?: boolean;
 }) {
   return (
-    <div className="mb-5 flex min-w-0 flex-col gap-4 border-b border-border pb-4 sm:mb-8 sm:flex-row sm:items-start sm:justify-between sm:pb-6">
+    <div className="mb-5 flex min-w-0 flex-col gap-4 sm:mb-7 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0 space-y-2">
         <Skeleton className="h-8 w-48 sm:w-64" />
         {withSubtitle && <Skeleton className="h-4 w-64 max-w-full sm:w-80" />}
@@ -72,7 +72,7 @@ export function StatsCardsSkeleton({
     ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-4'
     : columns === 'report'
       ? 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3'
-      : 'grid gap-3 sm:grid-cols-2 xl:grid-cols-4';
+      : 'grid grid-cols-2 gap-3 xl:grid-cols-4';
 
   return (
     <div className={gridClass}>
@@ -369,56 +369,50 @@ export function DashboardPageSkeleton() {
     <div className="space-y-4">
       <PageHeaderSkeleton withAction />
       <StatsCardsSkeleton count={4} columns="dashboard" />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        {Array.from({ length: 6 }, (_, index) => (
-          <div
-            key={index}
-            className="rounded-2xl border border-border bg-card p-4 shadow-sm"
-          >
-            <Skeleton className="mb-2 h-4 w-24" />
-            <Skeleton className="h-7 w-20" />
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(20rem,1fr)]">
+        <RecentActivitySkeleton />
+        <div className="surface-panel">
+          <div className="border-b border-border/70 px-4 py-3.5 sm:px-5">
+            <Skeleton className="h-5 w-32" />
           </div>
-        ))}
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }, (_, index) => (
-          <div
-            key={index}
-            className="rounded-2xl border border-border bg-card p-4 shadow-sm"
-          >
-            <Skeleton className="mb-2 h-3.5 w-20" />
-            <Skeleton className="h-6 w-24" />
+          <div className="divide-y divide-border/70">
+            {Array.from({ length: 5 }, (_, index) => (
+              <div key={index} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                <Skeleton className="size-8 rounded-lg" />
+                <Skeleton className="h-4 flex-1" />
+                <Skeleton className="h-5 w-12" />
+              </div>
+            ))}
           </div>
-        ))}
+        </div>
       </div>
-      <SurfaceSectionSkeleton rows={4} />
-      <RecentActivitySkeleton />
+      <SurfaceSectionSkeleton rows={3} />
     </div>
   );
 }
 
 export function RecentActivitySkeleton() {
   return (
-    <div className="mt-4 space-y-3">
-      <Skeleton className="h-5 w-36" />
-      <div className="grid gap-3 xl:grid-cols-3">
+    <div className="surface-panel">
+      <div className="border-b border-border/70 px-4 py-3.5 sm:px-5">
+        <Skeleton className="h-5 w-36" />
+        <Skeleton className="mt-2 h-3.5 w-56 max-w-full" />
+      </div>
+      <div className="flex gap-2 border-b border-border/70 px-4 py-2.5 sm:px-5">
         {Array.from({ length: 3 }, (_, index) => (
-          <div
-            key={index}
-            className="rounded-2xl border border-border bg-card p-4 shadow-sm"
-          >
-            <Skeleton className="mb-3 h-4 w-28" />
-            <div className="space-y-2">
-              {Array.from({ length: 3 }, (_, rowIndex) => (
-                <div key={rowIndex} className="flex items-center justify-between gap-3">
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <Skeleton className="h-4 w-28 max-w-full" />
-                    <Skeleton className="h-3.5 w-20 max-w-full" />
-                  </div>
-                  <Skeleton className="h-8 w-16" />
-                </div>
-              ))}
+          <Skeleton key={index} className="h-7 w-24" />
+        ))}
+      </div>
+      <div className="divide-y divide-border/70">
+        {Array.from({ length: 4 }, (_, rowIndex) => (
+          <div key={rowIndex} className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
+            <Skeleton className="size-10 rounded-xl" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <Skeleton className="h-4 w-40 max-w-full" />
+              <Skeleton className="h-3.5 w-24 max-w-full" />
             </div>
+            <Skeleton className="hidden h-5 w-20 sm:block" />
+            <Skeleton className="h-8 w-24" />
           </div>
         ))}
       </div>
