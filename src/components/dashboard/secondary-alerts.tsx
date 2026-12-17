@@ -3,7 +3,7 @@ import { Link } from '@/lib/i18n/navigation';
 import { formatNumber } from '@/lib/i18n/format';
 import type { Locale } from '@/lib/i18n/routing';
 import type { DashboardOdooHealth } from '@/types/database';
-import { FilePenLine, CloudAlert } from 'lucide-react';
+import { ChevronLeft, CloudAlert, FilePenLine } from 'lucide-react';
 
 export async function DashboardSecondaryAlerts({
   draftContracts,
@@ -29,33 +29,34 @@ export async function DashboardSecondaryAlerts({
   if (!showDrafts && !showOdoo) return null;
 
   return (
-    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-3 sm:grid-cols-2">
       {showDrafts && (
         <Link
           href="/contracts"
-          className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 transition-shadow hover:shadow-sm"
+          className="group flex items-center gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/60 px-4 py-3 transition-colors hover:bg-amber-50 animate-fade-up"
         >
-          <div className="icon-tile bg-amber-100 text-amber-800">
+          <div className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
             <FilePenLine className="h-4 w-4" />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-amber-950">{t('draftContractsTitle')}</p>
             <p className="mt-0.5 text-sm text-amber-900/80">
               {t('draftContractsDescription', { count: formatNumber(draftContracts, loc) })}
             </p>
           </div>
+          <ChevronLeft aria-hidden="true" className="ms-auto size-4 shrink-0 opacity-50 transition-transform duration-200 ease-out-soft group-hover:-translate-x-0.5 ltr:rotate-180 ltr:group-hover:translate-x-0.5" />
         </Link>
       )}
 
       {showOdoo && odooHealth && (
         <Link
           href="/invoices"
-          className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50/70 p-4 transition-shadow hover:shadow-sm"
+          className="group flex items-center gap-3 rounded-2xl border border-red-200/80 bg-red-50/60 px-4 py-3 transition-colors hover:bg-red-50 animate-fade-up"
         >
-          <div className="icon-tile bg-red-100 text-red-800">
+          <div className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-800">
             <CloudAlert className="h-4 w-4" />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-red-950">{t('odooHealthTitle')}</p>
             <p className="mt-0.5 text-sm text-red-900/80">
               {t('odooHealthDescription', {
@@ -64,6 +65,7 @@ export async function DashboardSecondaryAlerts({
               })}
             </p>
           </div>
+          <ChevronLeft aria-hidden="true" className="ms-auto size-4 shrink-0 opacity-50 transition-transform duration-200 ease-out-soft group-hover:-translate-x-0.5 ltr:rotate-180 ltr:group-hover:translate-x-0.5" />
         </Link>
       )}
     </div>

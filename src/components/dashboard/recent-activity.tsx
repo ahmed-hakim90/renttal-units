@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Card, CardTitle } from '@/components/ui/card';
+import { Section } from '@/components/ui/section';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,7 +20,7 @@ import {
   isOldOutstandingDue,
 } from '@/lib/rental/invoice-display';
 import { cn } from '@/lib/utils';
-import { CreditCard, FileText } from 'lucide-react';
+import { CheckCircle2, CreditCard, FileText, ListTodo } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Invoice, PaymentMethod } from '@/types/database';
 import type { Locale } from '@/lib/i18n/routing';
@@ -31,7 +32,7 @@ function getDaysUntilDue(dueDate: string) {
   return Math.ceil((due.getTime() - today.getTime()) / (24 * 60 * 60 * 1000));
 }
 
-const ACTIVITY_LIMIT = 3;
+const ACTIVITY_LIMIT = 5;
 
 export function RecentActivity({
   overdueInvoices,
@@ -59,6 +60,7 @@ export function RecentActivity({
   const [payOpen, setPayOpen] = useState(false);
   const [paymentMode, setPaymentMode] = useState<'full' | 'partial'>('full');
   const { isSubmitting, runOnce } = useSingleSubmit();
+  const [activeKey, setActiveKey] = useState<'overdue' | 'dueThisMonth' | 'partialPayments' | null>(null);
 
   function getIssueErrorMessage(error: string) {
     if (error === 'unitNotLinkedToOdoo') return ti('unitNotLinkedToOdoo');
@@ -127,97 +129,165 @@ export function RecentActivity({
       : []),
   ];
 
+  const activeSection = sections.find((section) => section.key === activeKey)
+    ?? sections.find((section) => section.invoices.length > 0)
+    ?? sections[0];
+
   return (
     <>
-      <section className="mt-4">
-        <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-base font-semibold tracking-tight">{t('actionableActivity')}</h2>
-          <div className="flex flex-wrap gap-2">
-            <Link href="/invoices" className={buttonStyles({ variant: 'outline', size: 'sm' })}>
-              {t('viewAwaiting')}
-            </Link>
-            {showPaymentStatusPages && (
-              <Link href="/fully-paid" className={buttonStyles({ variant: 'ghost', size: 'sm' })}>
-                {t('viewFullyPaid')}
-              </Link>
-            )}
+      <Section
+        title={t('actionableActivity')}
+        description={t('actionableActivityDescription')}
+        icon={<ListTodo />}
+        flush
+        actions={(
+          <Link href={activeSection.href} className={buttonStyles({ variant: 'outline', size: 'sm' })}>
+            {t('viewAll')}
+          </Link>
+        )}
+      >
+        <div className="border-b border-border/70 px-3 pt-2 sm:px-4">
+          <div role="tablist" aria-label={t('actionableActivity')} className="-mb-px flex gap-1 overflow-x-auto">
+            {sections.map((section) => {
+              const selected = section.key === activeSection.key;
+              return (
+                <button
+                  key={section.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setActiveKey(section.key)}
+                  className={cn(
+                    'relative inline-flex h-11 shrink-0 items-center gap-2 rounded-t-lg px-3 text-sm font-medium transition-colors',
+                    selected ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {t(section.key)}
+                  <span
+                    className={cn(
+                      'num inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold transition-colors',
+                      selected
+                        ? section.key === 'overdue' && section.invoices.length > 0
+                          ? 'bg-red-600 text-white'
+                          : 'bg-brand-navy text-white'
+                        : 'bg-muted text-muted-foreground',
+                    )}
+                  >
+                    {formatNumber(section.invoices.length, loc)}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-brand-teal transition-[opacity,transform] duration-300 ease-out-soft',
+                      selected ? 'scale-x-100 opacity-100' : 'scale-x-50 opacity-0',
+                    )}
+                  />
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <div className={cn('grid gap-3', sections.length >= 3 ? 'xl:grid-cols-3' : 'xl:grid-cols-2')}>
-          {sections.map((section) => (
-            <Card key={section.key} className="p-4">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <CardTitle className="text-sm">{t(section.key)}</CardTitle>
-                <Link href={section.href} className="text-xs font-medium text-primary hover:underline">
-                  {t('viewAll')}
-                </Link>
-              </div>
-              <div className="space-y-2">
-                {section.invoices.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">—</p>
-                ) : (
-                  section.invoices.slice(0, ACTIVITY_LIMIT).map((inv) => {
-                    const daysOverdue = getInvoiceDaysOverdue(inv.due_date);
-                    const daysUntilDue = getDaysUntilDue(inv.due_date);
-                    const isOldDue = isOldOutstandingDue(inv.due_date, inv.status);
+        <div role="tabpanel" key={activeSection.key}>
+          {activeSection.invoices.length === 0 ? (
+            <EmptyState
+              bare
+              className="py-10"
+              icon={<CheckCircle2 />}
+              title={t('activityAllClear')}
+              description={t('activityAllClearDescription')}
+            />
+          ) : (
+            <ul className="stagger divide-y divide-border/70">
+              {activeSection.invoices.slice(0, ACTIVITY_LIMIT).map((inv) => {
+                const daysOverdue = getInvoiceDaysOverdue(inv.due_date);
+                const daysUntilDue = getDaysUntilDue(inv.due_date);
+                const isOldDue = isOldOutstandingDue(inv.due_date, inv.status);
+                const displayStatus = getInvoiceDisplayStatus(inv);
+                const tenantName = inv.tenant?.full_name ?? inv.contract?.tenant?.full_name;
 
-                    return (
-                    <div key={inv.id} className={cn('rounded-lg border border-border p-2.5', getInvoiceRowHighlight(inv.due_date, inv.status))}>
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium">{inv.unit?.unit_number ?? inv.invoice_number}</p>
-                          <p className="text-xs text-muted-foreground">{formatDate(inv.due_date, loc)}</p>
-                          {isOldDue && (
-                            <p className="mt-1 text-xs font-medium text-amber-800">{ti('oldOutstanding')}</p>
-                          )}
-                        </div>
-                        <div className="flex shrink-0 flex-col items-end gap-1">
-                          <Badge status={getInvoiceDisplayStatus(inv)} label={tc(getInvoiceDisplayStatus(inv))} />
-                          {daysOverdue > 0 && (
-                            <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-medium', getOverdueBadgeClass(daysOverdue))}>
-                              {ti('daysOverdueLabel', { days: formatNumber(daysOverdue, loc) })}
-                            </span>
-                          )}
-                          {inv.status === 'due' && daysUntilDue >= 0 && daysUntilDue <= 3 && (
-                            <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-medium text-sky-800">
-                              {daysUntilDue === 0 ? ti('dueToday') : ti('dueSoonLabel', { days: formatNumber(daysUntilDue, loc) })}
-                            </span>
-                          )}
-                        </div>
+                return (
+                  <li
+                    key={inv.id}
+                    className={cn(
+                      'flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-4 sm:px-5',
+                      getInvoiceRowHighlight(inv.due_date, inv.status),
+                    )}
+                  >
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                      <span className="num inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-xl bg-muted px-2 text-xs font-bold text-foreground" dir="auto">
+                        {inv.unit?.unit_number ?? '—'}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-foreground" dir="auto">
+                          {tenantName ?? inv.invoice_number}
+                        </p>
+                        <p className="num mt-0.5 truncate text-xs text-muted-foreground">
+                          {formatDate(inv.due_date, loc)}
+                          {tenantName ? ` · ${inv.invoice_number}` : ''}
+                        </p>
+                        {isOldDue && (
+                          <p className="mt-1 text-xs font-medium text-amber-800">{ti('oldOutstanding')}</p>
+                        )}
                       </div>
-                      <p className="mt-2 text-sm font-medium">{formatCurrency(Number(inv.amount) - Number(inv.paid_amount), loc)}</p>
-                      {canEdit && section.action === 'issue' && inv.status === 'due' && (
-                        <Button
-                          className="mt-2 w-full"
-                          size="sm"
-                          variant="issue"
-                          onClick={() => { setSelectedInvoice(inv); setIssueOpen(true); }}
-                        >
-                          <FileText />
-                          {ti('issueInvoice')}
-                        </Button>
-                      )}
-                      {canEdit && section.action === 'pay' && (
-                        <Button
-                          className="mt-2 w-full"
-                          size="sm"
-                          variant="payment"
-                          onClick={() => { setSelectedInvoice(inv); setPaymentMode('full'); setPayOpen(true); }}
-                        >
-                          <CreditCard />
-                          {ti('recordPayment')}
-                        </Button>
-                      )}
                     </div>
-                    );
-                  })
-                )}
-              </div>
-            </Card>
-          ))}
+
+                    <div className="flex items-center justify-between gap-3 sm:justify-end">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge status={displayStatus} label={tc(displayStatus)} />
+                        {daysOverdue > 0 && (
+                          <span className={cn('num rounded-full px-2 py-0.5 text-[11px] font-medium', getOverdueBadgeClass(daysOverdue))}>
+                            {ti('daysOverdueLabel', { days: formatNumber(daysOverdue, loc) })}
+                          </span>
+                        )}
+                        {inv.status === 'due' && daysUntilDue >= 0 && daysUntilDue <= 3 && (
+                          <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-medium text-sky-800">
+                            {daysUntilDue === 0 ? ti('dueToday') : ti('dueSoonLabel', { days: formatNumber(daysUntilDue, loc) })}
+                          </span>
+                        )}
+                      </div>
+                      <p className="num shrink-0 text-sm font-bold text-foreground sm:w-32 sm:text-end">
+                        {formatCurrency(Number(inv.amount) - Number(inv.paid_amount), loc)}
+                      </p>
+                    </div>
+
+                    {canEdit && activeSection.action === 'issue' && inv.status === 'due' && (
+                      <Button
+                        className="w-full sm:w-auto"
+                        size="sm"
+                        variant="issue"
+                        onClick={() => { setSelectedInvoice(inv); setIssueOpen(true); }}
+                      >
+                        <FileText />
+                        {ti('issueInvoice')}
+                      </Button>
+                    )}
+                    {canEdit && activeSection.action === 'pay' && (
+                      <Button
+                        className="w-full sm:w-auto"
+                        size="sm"
+                        variant="payment"
+                        onClick={() => { setSelectedInvoice(inv); setPaymentMode('full'); setPayOpen(true); }}
+                      >
+                        <CreditCard />
+                        {ti('recordPayment')}
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {activeSection.invoices.length > ACTIVITY_LIMIT && (
+            <Link
+              href={activeSection.href}
+              className="num flex items-center justify-center gap-1.5 border-t border-border/70 px-4 py-3 text-sm font-medium text-primary transition-colors hover:bg-muted/40"
+            >
+              {t('activityShowMore', { count: formatNumber(activeSection.invoices.length - ACTIVITY_LIMIT, loc) })}
+            </Link>
+          )}
         </div>
-      </section>
+      </Section>
 
       <Modal open={issueOpen} onClose={() => !isSubmitting && setIssueOpen(false)} title={ti('issueInvoice')}>
         <form onSubmit={handleIssue} className="space-y-4">

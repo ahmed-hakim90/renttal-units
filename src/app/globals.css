@@ -163,7 +163,40 @@ html {
 
 @layer components {
   .surface-panel {
-    @apply overflow-hidden rounded-2xl border border-border bg-card shadow-sm shadow-slate-900/[0.03];
+    @apply overflow-hidden rounded-2xl border border-border bg-card;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -20px rgb(6 27 67 / 0.25);
+  }
+
+  /* Figures line up in columns and don't jump while they change. */
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+  }
+
+  /* Thin progress track used for occupancy, paid share and aging. */
+  .meter {
+    @apply flex h-2 w-full overflow-hidden rounded-full bg-muted;
+  }
+
+  .meter > span {
+    @apply h-full transition-[width] duration-700 ease-out-soft motion-reduce:transition-none;
+  }
+
+  .meter > span + span {
+    margin-inline-start: 2px;
+  }
+
+  /* Label/value grid for detail pages. */
+  .detail-list {
+    @apply grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3;
+  }
+
+  .detail-list dt {
+    @apply text-xs font-medium text-muted-foreground;
+  }
+
+  .detail-list dd {
+    @apply mt-1 font-medium text-foreground;
   }
 
   /* Page and section entrance. Children of .stagger enter one after another.
@@ -223,19 +256,24 @@ html {
   }
 
   .table-shell > table > thead {
-    @apply border-b border-border bg-muted/80;
+    @apply border-b border-border bg-muted/60;
   }
 
   .table-shell > table > thead th {
-    @apply whitespace-nowrap px-4 py-3 text-start text-xs font-semibold tracking-wide text-foreground/70;
+    @apply whitespace-nowrap px-4 py-2.5 text-start text-xs font-semibold text-muted-foreground;
   }
 
   .table-shell > table > tbody > tr > td {
     @apply px-4 py-3 align-middle;
+    font-variant-numeric: tabular-nums;
   }
 
   .table-shell > table > tbody > tr {
-    @apply border-t border-border transition-colors duration-150 hover:bg-accent/40;
+    @apply border-t border-border/70 transition-colors duration-150 hover:bg-muted/50;
+  }
+
+  .table-shell > table > tbody > tr:first-child {
+    @apply border-t-0;
   }
 
   .dashboard-content table {
@@ -243,7 +281,9 @@ html {
   }
 
   .mobile-card {
-    @apply min-w-0 overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-sm animate-fade-up;
+    @apply min-w-0 overflow-hidden rounded-2xl border border-border bg-card p-4 animate-fade-up;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+    font-variant-numeric: tabular-nums;
   }
 
   .row-actions {

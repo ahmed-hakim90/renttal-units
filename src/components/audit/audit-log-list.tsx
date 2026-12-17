@@ -2,12 +2,13 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Eye } from 'lucide-react';
+import { Eye, History } from 'lucide-react';
 import { Modal } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, formatNumber } from '@/lib/i18n/format';
 import type { Locale } from '@/lib/i18n/routing';
 import type { AuditLogDisplayValue, AuditLogReadModel } from '@/types/database';
+import { EmptyState } from '@/components/ui/empty-state';
 
 function displayValue(
   value: AuditLogDisplayValue,
@@ -35,7 +36,7 @@ export function AuditLogList({
   const loc = locale as Locale;
 
   if (logs.length === 0) {
-    return <div className="surface-panel px-6 py-10 text-center text-muted-foreground">{t('empty')}</div>;
+    return <EmptyState icon={<History />} title={t('empty')} />;
   }
 
   return (

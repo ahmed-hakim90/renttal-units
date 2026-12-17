@@ -4,7 +4,8 @@ import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { MapPin } from 'lucide-react';
 import { Link } from '@/lib/i18n/navigation';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Section } from '@/components/ui/section';
+import { EmptyState } from '@/components/ui/empty-state';
 import { formatNumber } from '@/lib/i18n/format';
 import type { Locale } from '@/lib/i18n/routing';
 import type { LocationOccupancySummary } from '@/types/database';
@@ -38,78 +39,98 @@ export function LocationOccupancySection({
     maintenanceUnits: 0,
   }), [locations]);
 
+  const portfolioRate = totals.totalUnits > 0
+    ? Math.round((totals.occupiedUnits / totals.totalUnits) * 100)
+    : 0;
+
   return (
-    <section className="surface-panel mt-4 p-4">
-      <div className="flex items-start gap-3">
-        <div className="icon-tile bg-amber-50 text-amber-700">
-          <MapPin className="h-4 w-4" />
-        </div>
-        <div>
-          <h2 className="text-base font-semibold tracking-tight">{t('locationOccupancyTitle')}</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {t('locationOccupancySummary', {
-              occupied: formatNumber(totals.occupiedUnits, loc),
-              total: formatNumber(totals.totalUnits, loc),
-            })}
-          </p>
-          <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-            {t('totalLocationsCount', { count: formatNumber(locations.length, loc) })}
-          </p>
-        </div>
-      </div>
-
+    <Section
+      className="mt-4"
+      title={t('locationOccupancyTitle')}
+      description={t('locationOccupancySummary', {
+        occupied: formatNumber(totals.occupiedUnits, loc),
+        total: formatNumber(totals.totalUnits, loc),
+      })}
+      icon={<MapPin />}
+      actions={hasUnits ? (
+        <span className="num rounded-lg bg-accent px-2.5 py-1 text-sm font-bold text-accent-foreground">
+          {formatNumber(portfolioRate, loc)}%
+        </span>
+      ) : undefined}
+    >
       {locations.length === 0 || !hasUnits ? (
-        <Card className="mt-4 p-4">
-          <CardTitle>{t('locationOccupancyEmptyTitle')}</CardTitle>
-          <CardDescription className="mt-2">{t('locationOccupancyEmptyDescription')}</CardDescription>
-        </Card>
+        <EmptyState
+          bare
+          className="py-8"
+          icon={<MapPin />}
+          title={t('locationOccupancyEmptyTitle')}
+          description={t('locationOccupancyEmptyDescription')}
+        />
       ) : (
-        <div className="mt-4 grid gap-3 xl:grid-cols-2">
-          {locations.map((location) => {
-            const occupancyRate = location.totalUnits > 0
-              ? Math.round((location.occupiedUnits / location.totalUnits) * 100)
-              : 0;
-            const stats = [
-              { key: 'occupiedUnits', label: t('occupiedUnits'), value: location.occupiedUnits },
-              { key: 'vacantUnits', label: t('vacantUnits'), value: location.vacantUnits },
-              { key: 'maintenanceUnits', label: t('maintenanceUnits'), value: location.maintenanceUnits },
-            ];
+        <>
+          <div className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="size-2.5 rounded-sm bg-brand-teal" />
+              {t('occupiedUnits')}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="size-2.5 rounded-sm bg-brand-gold" />
+              {t('maintenanceUnits')}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="size-2.5 rounded-sm bg-muted ring-1 ring-inset ring-border" />
+              {t('vacantUnits')}
+            </span>
+          </div>
+          <ul className="grid gap-2 lg:grid-cols-2">
+            {locations.map((location) => {
+              const occupancyRate = location.totalUnits > 0
+                ? Math.round((location.occupiedUnits / location.totalUnits) * 100)
+                : 0;
+              const pct = (value: number) => (
+                location.totalUnits > 0 ? (value / location.totalUnits) * 100 : 0
+              );
 
-            return (
-              <Link key={location.locationId} href={`/locations/${location.locationId}`} className="block">
-                <Card className="h-full border-amber-200/70 p-4 transition-shadow hover:shadow-md">
-                  <div className="flex items-center justify-between gap-3">
-                    <CardTitle className="truncate text-base">{getLocationName(location, locale)}</CardTitle>
-                    <span className="shrink-0 rounded-lg bg-amber-50 px-3 py-1.5 text-sm font-bold tabular-nums text-amber-700">
-                      {formatNumber(occupancyRate, loc)}%
-                    </span>
-                  </div>
-
-                  <div className="mt-3 h-2 rounded-full bg-muted">
-                    <div
-                      className="h-2 rounded-full bg-amber-600"
-                      style={{ width: `${occupancyRate}%` }}
-                    />
-                  </div>
-
-                  <div className="mt-3 grid grid-cols-3 gap-2">
-                    {stats.map((stat) => (
-                      <div key={stat.key} className="rounded-lg bg-muted/50 px-2 py-2 text-center">
-                        <p className="text-base font-bold tabular-nums">{formatNumber(stat.value, loc)}</p>
-                        <p className="mt-0.5 text-xs font-medium text-muted-foreground">{stat.label}</p>
-                      </div>
-                    ))}
-                  </div>
-
-                  <p className="mt-3 text-xs text-muted-foreground">
-                    {t('locationUnitsSummary', { total: formatNumber(location.totalUnits, loc) })}
-                  </p>
-                </Card>
-              </Link>
-            );
-          })}
-        </div>
+              return (
+                <li key={location.locationId}>
+                  <Link
+                    href={`/locations/${location.locationId}`}
+                    className="group block rounded-xl border border-border/70 p-3.5 transition-[border-color,background-color] duration-200 hover:border-primary/20 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="truncate text-sm font-semibold text-foreground">
+                        {getLocationName(location, locale)}
+                      </p>
+                      <span className="num shrink-0 text-sm font-bold text-foreground">
+                        {formatNumber(occupancyRate, loc)}%
+                      </span>
+                    </div>
+                    <div className="meter mt-2.5">
+                      {location.occupiedUnits > 0 && (
+                        <span className="bg-brand-teal" style={{ width: `${pct(location.occupiedUnits)}%` }} />
+                      )}
+                      {location.maintenanceUnits > 0 && (
+                        <span className="bg-brand-gold" style={{ width: `${pct(location.maintenanceUnits)}%` }} />
+                      )}
+                    </div>
+                    <p className="num mt-2 text-xs text-muted-foreground">
+                      {formatNumber(location.occupiedUnits, loc)} {t('occupiedUnits')}
+                      {' · '}
+                      {formatNumber(location.vacantUnits, loc)} {t('vacantUnits')}
+                      {location.maintenanceUnits > 0 && (
+                        <>
+                          {' · '}
+                          {formatNumber(location.maintenanceUnits, loc)} {t('maintenanceUnits')}
+                        </>
+                      )}
+                    </p>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
-    </section>
+    </Section>
   );
 }

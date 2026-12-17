@@ -141,50 +141,58 @@ export default async function DashboardPage({
           </>
         )}
       />
-      <DashboardStatsCards
-        stats={stats}
-        locale={locale}
-        canNavigate={canViewInvoices}
-        showPaymentStatusPages={featureFlags.invoices_payment_status_pages}
-      />
-      <PortfolioSummary
-        summary={summary}
-        locale={locale}
-        canViewContracts={canViewContracts}
-        canViewInvoices={canViewInvoices}
-        dueBuckets={stats.dueBuckets}
-      />
-      {debtAging && (
-        <DebtAgingSummary
-          summary={debtAging}
+      <div className="space-y-4">
+        <DashboardStatsCards
+          stats={stats}
           locale={locale}
-          canNavigate={canViewReports}
+          canNavigate={canViewInvoices}
+          showPaymentStatusPages={featureFlags.invoices_payment_status_pages}
         />
-      )}
-      <LocationOccupancySection locations={locationsOccupancy} locale={locale} />
-      {canShowActivity && (
-        <Suspense
-          fallback={(
-            <LoadingRegion label={tc('loading')}>
-              <RecentActivitySkeleton />
-            </LoadingRegion>
-          )}
-        >
-          <DashboardRecentActivitySection
-            locale={locale}
-            canEdit={canEditActivity}
-            showPaymentStatusPages={featureFlags.invoices_payment_status_pages}
-            locationId={selectedLocationId}
-          />
-        </Suspense>
-      )}
-      <DashboardSecondaryAlerts
-        draftContracts={summary.draftContracts}
-        odooHealth={odooHealth}
-        locale={locale}
-        canViewContracts={canViewContracts}
-        canManageOdoo={canManageOdoo}
-      />
+        <DashboardSecondaryAlerts
+          draftContracts={summary.draftContracts}
+          odooHealth={odooHealth}
+          locale={locale}
+          canViewContracts={canViewContracts}
+          canManageOdoo={canManageOdoo}
+        />
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(20rem,1fr)]">
+          <div className="min-w-0 space-y-4">
+            {canShowActivity && (
+              <Suspense
+                fallback={(
+                  <LoadingRegion label={tc('loading')}>
+                    <RecentActivitySkeleton />
+                  </LoadingRegion>
+                )}
+              >
+                <DashboardRecentActivitySection
+                  locale={locale}
+                  canEdit={canEditActivity}
+                  showPaymentStatusPages={featureFlags.invoices_payment_status_pages}
+                  locationId={selectedLocationId}
+                />
+              </Suspense>
+            )}
+            {debtAging && (
+              <DebtAgingSummary
+                summary={debtAging}
+                locale={locale}
+                canNavigate={canViewReports}
+              />
+            )}
+          </div>
+          <div className="min-w-0 space-y-4">
+            <PortfolioSummary
+              summary={summary}
+              locale={locale}
+              canViewContracts={canViewContracts}
+              canViewInvoices={canViewInvoices}
+              dueBuckets={stats.dueBuckets}
+            />
+          </div>
+        </div>
+        <LocationOccupancySection locations={locationsOccupancy} locale={locale} />
+      </div>
     </div>
   );
 }

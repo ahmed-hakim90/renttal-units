@@ -12,8 +12,9 @@ import { isFeatureDisabledResult } from '@/lib/features';
 import { useSingleSubmit } from '@/lib/hooks/use-single-submit';
 import { matchesSearch } from '@/lib/search/matches-search';
 import { toast } from 'sonner';
-import { ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ExternalLink, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import type { Tenant } from '@/types/database';
+import { EmptyState } from '@/components/ui/empty-state';
 
 type TenantFormValues = {
   full_name: string;
@@ -151,9 +152,11 @@ export function TenantsManager({
       </div>
 
       {visibleTenants.length === 0 ? (
-        <div className="surface-panel px-6 py-12 text-center text-muted-foreground">
-          {search.trim() ? tc('noResults') : t('empty')}
-        </div>
+        search.trim() ? (
+          <EmptyState variant="search" title={tc('noResults')} />
+        ) : (
+          <EmptyState icon={<Users />} title={t('empty')} />
+        )
       ) : (
         <>
           <div className="grid gap-3 md:hidden">

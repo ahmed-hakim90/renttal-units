@@ -220,5 +220,14 @@
     "conditionAfterYearsInvalid": "عدد السنوات يجب أن يكون رقمًا صحيحًا من 1 إلى 100",
     "conditionAfterContractEnd": "يجب أن تبدأ الزيادة قبل نهاية العقد",
     "conditionPercentageInvalid": "نسبة الزيادة يجب أن تكون أكبر من صفر ولا تتجاوز 1000٪"
-  }
+  },
+  "daysToEnd": "ينتهي خلال {days} يوم",
+  "collectionSummary": "ملخص التحصيل",
+  "remainingAmount": "المتبقي",
+  "overdueAmount": "المتأخر",
+  "paidShare": "نسبة المدفوع من الأقساط",
+  "nextDue": "القسط القادم",
+  "listViews": "عرض العقود",
+  "allContracts": "كل العقود",
+  "emptyHint": "أضف أول عقد لتبدأ متابعة الأقساط والتحصيل."
 }

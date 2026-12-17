@@ -1,10 +1,10 @@
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/lib/i18n/navigation';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Section } from '@/components/ui/section';
 import { formatCurrency, formatNumber } from '@/lib/i18n/format';
 import type { Locale } from '@/lib/i18n/routing';
 import type { DashboardPortfolioSummary, DashboardStats } from '@/types/database';
-import { CalendarClock, CalendarDays, CalendarRange, ScrollText, Wallet } from 'lucide-react';
+import { CalendarClock, CalendarDays, CalendarRange, ChevronLeft, ScrollText, Wallet } from 'lucide-react';
 
 export async function PortfolioSummary({
   summary,
@@ -68,32 +68,46 @@ export async function PortfolioSummary({
   ];
 
   return (
-    <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-      {cards.map((card) => {
-        const content = (
-          <Card className={`h-full p-4 ${card.canOpen ? 'transition-shadow hover:shadow-md' : ''}`}>
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <CardDescription>{card.label}</CardDescription>
-                <CardTitle className="mt-1.5 text-2xl tabular-nums tracking-tight">{card.value}</CardTitle>
-              </div>
-              <div className={`icon-tile ${card.iconColor}`}>
-                <card.icon className="h-4 w-4" />
-              </div>
-            </div>
-          </Card>
-        );
+    <Section
+      title={t('portfolioTitle')}
+      description={t('portfolioDescription')}
+      icon={<Wallet />}
+      flush
+    >
+      <ul className="divide-y divide-border/70">
+        {cards.map((card) => {
+          const content = (
+            <>
+              <span className={`inline-flex size-8 shrink-0 items-center justify-center rounded-lg ${card.iconColor}`}>
+                <card.icon className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{card.label}</span>
+              <span className="num shrink-0 text-base font-bold tracking-tight text-foreground">{card.value}</span>
+              {card.canOpen && (
+                <ChevronLeft
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-muted-foreground/50 transition-transform duration-200 ease-out-soft group-hover:-translate-x-0.5 ltr:rotate-180 ltr:group-hover:translate-x-0.5"
+                />
+              )}
+            </>
+          );
 
-        if (!card.canOpen) {
-          return <div key={card.key}>{content}</div>;
-        }
-
-        return (
-          <Link key={card.key} href={card.href} className="block">
-            {content}
-          </Link>
-        );
-      })}
-    </div>
+          return (
+            <li key={card.key}>
+              {card.canOpen ? (
+                <Link
+                  href={card.href}
+                  className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 focus-visible:bg-muted/60 focus-visible:outline-none sm:px-5"
+                >
+                  {content}
+                </Link>
+              ) : (
+                <div className="flex items-center gap-3 px-4 py-3 sm:px-5">{content}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
   );
 }

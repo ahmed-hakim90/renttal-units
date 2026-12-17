@@ -2,11 +2,13 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/i18n/format';
-import { Download } from 'lucide-react';
+import { Download, BarChart3 } from 'lucide-react';
+import { Metric, Section } from '@/components/ui/section';
+import { EmptyState } from '@/components/ui/empty-state';
 import {
   AGING_BUCKET_KEYS,
   type AgingBucketKey,
@@ -19,6 +21,8 @@ import { exportDebtAgingExcel } from '@/lib/reports/debt-aging-export';
 import { cn } from '@/lib/utils';
 import type { Invoice, Location } from '@/types/database';
 import type { Locale } from '@/lib/i18n/routing';
+
+const BUCKET_DOT = ['bg-emerald-500', 'bg-amber-400', 'bg-orange-500', 'bg-red-500', 'bg-red-800'];
 
 function getLocationName(invoice: Invoice, locale: string): string {
   const location = invoice.unit?.location;
@@ -233,29 +237,20 @@ export function DebtAgingReport({
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card className="p-4">
-          <CardDescription>{t('totalOutstanding')}</CardDescription>
-          <CardTitle className="mt-1.5 text-2xl tabular-nums tracking-tight">
-            {formatCurrency(totalAmount, loc)}
-          </CardTitle>
-        </Card>
-        <Card className="p-4">
-          <CardDescription>{t('totalInvoices')}</CardDescription>
-          <CardTitle className="mt-1.5 text-2xl tabular-nums tracking-tight">
-            {formatNumber(totalInvoices, loc)}
-          </CardTitle>
-        </Card>
-        <Card className="p-4">
-          <CardDescription>{t('totalUnits')}</CardDescription>
-          <CardTitle className="mt-1.5 text-2xl tabular-nums tracking-tight">
-            {formatNumber(totalUnits, loc)}
-          </CardTitle>
-        </Card>
+      <div className="surface-panel grid grid-cols-1 divide-y divide-border/70 sm:grid-cols-3 sm:divide-x sm:divide-y-0 rtl:sm:divide-x-reverse">
+        <div className="p-4 sm:p-5">
+          <Metric label={t('totalOutstanding')} value={formatCurrency(totalAmount, loc)} tone={totalAmount > 0 ? 'danger' : 'default'} />
+        </div>
+        <div className="p-4 sm:p-5">
+          <Metric label={t('totalInvoices')} value={formatNumber(totalInvoices, loc)} />
+        </div>
+        <div className="p-4 sm:p-5">
+          <Metric label={t('totalUnits')} value={formatNumber(totalUnits, loc)} />
+        </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {bucketSummary.map((bucket) => {
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
+        {bucketSummary.map((bucket, index) => {
           const selected = bucketFilter === bucket.bucket;
           return (
             <button
@@ -263,41 +258,37 @@ export function DebtAgingReport({
               type="button"
               onClick={() => toggleBucketFilter(bucket.bucket)}
               aria-pressed={selected}
-              className="text-start"
+              className={cn(
+                'surface-panel group h-full p-4 text-start transition-[box-shadow,border-color] duration-200 hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                selected && 'border-primary ring-1 ring-primary/30',
+              )}
             >
-              <Card
-                className={cn(
-                  'h-full p-4 transition-shadow hover:shadow-md',
-                  selected && 'border-primary ring-1 ring-primary/30',
-                )}
-              >
-                <CardDescription>{t(bucket.bucket)}</CardDescription>
-                <CardTitle className="mt-1.5 text-xl tabular-nums tracking-tight">
-                  {formatCurrency(bucket.totalAmount, loc)}
-                </CardTitle>
-                <p className="mt-1 text-xs font-medium text-muted-foreground">
-                  {formatNumber(bucket.count, loc)} · {formatNumber(Math.round(bucket.percentage), loc)}%
-                </p>
-              </Card>
+              <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                <span className={cn('size-2 rounded-full', BUCKET_DOT[index] ?? 'bg-muted-foreground')} aria-hidden />
+                {t(bucket.bucket)}
+              </span>
+              <span className="num mt-2 block text-lg font-semibold tracking-tight sm:text-xl">
+                {formatCurrency(bucket.totalAmount, loc)}
+              </span>
+              <span className="meter mt-3" aria-hidden>
+                <span className={BUCKET_DOT[index] ?? 'bg-muted-foreground'} style={{ width: `${Math.min(100, Math.max(0, bucket.percentage))}%` }} />
+              </span>
+              <span className="num mt-2 block text-xs text-muted-foreground">
+                {formatNumber(bucket.count, loc)} · {formatNumber(Math.round(bucket.percentage), loc)}%
+              </span>
             </button>
           );
         })}
       </div>
 
       {rows.length === 0 ? (
-        <Card className="p-4">
-          <CardTitle>{t('noData')}</CardTitle>
-        </Card>
+        <EmptyState title={t('noData')} icon={<BarChart3 className="size-5" />} />
       ) : (
         <>
-          <Card className="overflow-hidden p-0">
-            <div className="border-b border-border px-4 py-3">
-              <CardTitle className="text-base">{t('summaryByUnit')}</CardTitle>
-              <CardDescription className="mt-0.5 text-xs sm:text-sm">{t('summaryByUnitDesc')}</CardDescription>
-            </div>
+          <Section title={t('summaryByUnit')} description={t('summaryByUnitDesc')} flush>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[880px] text-sm">
-                <thead className="bg-muted/50">
+                <thead className="bg-muted/60 text-xs text-muted-foreground">
                   <tr>
                     <th className="px-3 py-2.5 text-start">{t('unit')}</th>
                     <th className="px-3 py-2.5 text-start">{t('location')}</th>
@@ -332,13 +323,9 @@ export function DebtAgingReport({
                 </tbody>
               </table>
             </div>
-          </Card>
+          </Section>
 
-          <Card className="overflow-hidden p-0">
-            <div className="border-b border-border px-4 py-3">
-              <CardTitle className="text-base">{t('invoiceDetails')}</CardTitle>
-              <CardDescription className="mt-0.5 text-xs sm:text-sm">{t('invoiceDetailsDesc')}</CardDescription>
-            </div>
+          <Section title={t('invoiceDetails')} description={t('invoiceDetailsDesc')} flush>
 
             <div className="grid gap-3 p-3 md:hidden">
               {groupedRows.map((group) => (
@@ -386,7 +373,7 @@ export function DebtAgingReport({
 
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[1080px] text-sm">
-                <thead className="bg-muted/50">
+                <thead className="bg-muted/60 text-xs text-muted-foreground">
                   <tr>
                     <th className="px-3 py-2.5 text-start">{t('invoiceNumber')}</th>
                     <th className="px-3 py-2.5 text-start">{t('unit')}</th>
@@ -421,7 +408,7 @@ export function DebtAgingReport({
                 </tbody>
               </table>
             </div>
-          </Card>
+          </Section>
         </>
       )}
     </div>

@@ -2,11 +2,13 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { CalendarDays, Download, Eye, FileText, Landmark, Receipt, Search } from 'lucide-react';
+import { CalendarDays, Download, Eye, FileText, Landmark, Receipt, Search, Wallet } from 'lucide-react';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Metric } from '@/components/ui/section';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { Modal } from '@/components/ui/modal';
-import { formatCurrency, formatDate } from '@/lib/i18n/format';
+import { formatCurrency, formatDate, formatNumber } from '@/lib/i18n/format';
 import { Link } from '@/lib/i18n/navigation';
 import type { Payment, PaymentMethod } from '@/types/database';
 import type { Locale } from '@/lib/i18n/routing';
@@ -145,37 +147,25 @@ export function PaymentsTable({
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card>
-          <div className="flex items-center justify-between gap-3">
-            <CardTitle className="text-sm text-muted-foreground">{t('totalCollected')}</CardTitle>
-            <Receipt className="h-5 w-5 text-emerald-600" />
+      <div className="surface-panel grid grid-cols-2 divide-border/70 xl:grid-cols-4 xl:divide-x xl:rtl:divide-x-reverse">
+        {[
+          { key: 'totalCollected', icon: Receipt, tile: 'bg-emerald-50 text-emerald-700', value: formatCurrency(stats.totalAmount, loc) },
+          { key: 'paymentCount', icon: FileText, tile: 'bg-blue-50 text-blue-700', value: formatNumber(stats.paymentCount, loc) },
+          { key: 'invoiceCount', icon: Landmark, tile: 'bg-slate-100 text-slate-700', value: formatNumber(stats.invoiceCount, loc) },
+          {
+            key: 'latestPayment',
+            icon: CalendarDays,
+            tile: 'bg-amber-50 text-amber-700',
+            value: stats.latestPaymentDate ? formatDate(stats.latestPaymentDate, loc) : '—',
+          },
+        ].map((item) => (
+          <div key={item.key} className="flex items-start gap-3 p-4 sm:p-5">
+            <span className={`inline-flex size-9 shrink-0 items-center justify-center rounded-xl ${item.tile}`}>
+              <item.icon className="size-4" />
+            </span>
+            <Metric label={t(item.key)} value={item.value} />
           </div>
-          <p className="mt-3 text-2xl font-bold">{formatCurrency(stats.totalAmount, loc)}</p>
-        </Card>
-        <Card>
-          <div className="flex items-center justify-between gap-3">
-            <CardTitle className="text-sm text-muted-foreground">{t('paymentCount')}</CardTitle>
-            <FileText className="h-5 w-5 text-blue-600" />
-          </div>
-          <p className="mt-3 text-2xl font-bold">{stats.paymentCount}</p>
-        </Card>
-        <Card>
-          <div className="flex items-center justify-between gap-3">
-            <CardTitle className="text-sm text-muted-foreground">{t('invoiceCount')}</CardTitle>
-            <Landmark className="h-5 w-5 text-violet-600" />
-          </div>
-          <p className="mt-3 text-2xl font-bold">{stats.invoiceCount}</p>
-        </Card>
-        <Card>
-          <div className="flex items-center justify-between gap-3">
-            <CardTitle className="text-sm text-muted-foreground">{t('latestPayment')}</CardTitle>
-            <CalendarDays className="h-5 w-5 text-orange-600" />
-          </div>
-          <p className="mt-3 text-2xl font-bold">
-            {stats.latestPaymentDate ? formatDate(stats.latestPaymentDate, loc) : '-'}
-          </p>
-        </Card>
+        ))}
       </div>
 
       <Card className="space-y-4">
@@ -191,7 +181,7 @@ export function PaymentsTable({
                   setPage(1);
                 }}
                 placeholder={t('searchPlaceholder')}
-                className="h-10 w-full rounded-xl border border-border bg-background px-9 text-sm"
+                className="field-control mt-0 px-9"
               />
             </div>
           </div>
@@ -204,7 +194,7 @@ export function PaymentsTable({
                 setMethod(event.target.value);
                 setPage(1);
               }}
-              className="mt-1.5 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm"
+              className="field-control"
             >
               <option value="">{t('allMethods')}</option>
               {paymentMethods.map((paymentMethod) => (
@@ -224,7 +214,7 @@ export function PaymentsTable({
                 setFromDate(event.target.value);
                 setPage(1);
               }}
-              className="mt-1.5 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm"
+              className="field-control"
             />
           </div>
 
@@ -237,7 +227,7 @@ export function PaymentsTable({
                 setToDate(event.target.value);
                 setPage(1);
               }}
-              className="mt-1.5 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm"
+              className="field-control"
             />
           </div>
 
@@ -256,9 +246,11 @@ export function PaymentsTable({
       </Card>
 
       {filteredPayments.length === 0 ? (
-        <Card>
-          <p className="text-muted-foreground">{payments.length === 0 ? t('empty') : t('noResults')}</p>
-        </Card>
+        payments.length === 0 ? (
+          <EmptyState icon={<Wallet />} title={t('empty')} />
+        ) : (
+          <EmptyState variant="search" title={t('noResults')} />
+        )
       ) : (
         <>
           <div className="grid gap-3 md:hidden">

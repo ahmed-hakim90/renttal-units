@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <div className={cn('rounded-2xl border border-border bg-card p-5 shadow-sm shadow-slate-900/[0.03] sm:p-6', className)}>
+    <div className={cn('rounded-2xl border border-border bg-card p-5 shadow-[0_1px_2px_rgb(15_23_42/0.04)] sm:p-6', className)}>
       {children}
     </div>
   );

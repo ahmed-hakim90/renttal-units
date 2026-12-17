@@ -181,7 +181,7 @@ export function DocumentsUploadPanel({
       {pending.length > 0 && (
         <div className="overflow-x-auto rounded-lg border border-border">
           <table className="min-w-full text-sm">
-            <thead className="bg-muted/40 text-start">
+            <thead className="bg-muted/60 text-xs text-muted-foreground text-start">
               <tr>
                 <th className="px-3 py-2 font-medium">{t('fileName')}</th>
                 <th className="px-3 py-2 font-medium">{t('linkContract')}</th>

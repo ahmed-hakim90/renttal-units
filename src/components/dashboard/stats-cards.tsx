@@ -2,8 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Link } from '@/lib/i18n/navigation';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
-import { AlertTriangle, Calendar, FileText, CreditCard } from 'lucide-react';
+import { AlertTriangle, ArrowUpLeft, Calendar, CreditCard, FileText } from 'lucide-react';
 import type { DashboardStats } from '@/types/database';
 import { formatCurrency, formatNumber } from '@/lib/i18n/format';
 import type { Locale } from '@/lib/i18n/routing';
@@ -14,33 +13,29 @@ const cards = [
     key: 'overdue' as const,
     href: '/invoices',
     icon: AlertTriangle,
-    color: 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-100',
-    accent: 'from-red-500/80 to-rose-400/60',
-    glow: 'bg-red-500/10',
+    tile: 'bg-red-50 text-red-700',
+    alert: true,
   },
   {
     key: 'dueThisMonth' as const,
     href: '/due-this-month',
     icon: Calendar,
-    color: 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-100',
-    accent: 'from-blue-600/80 to-sky-400/60',
-    glow: 'bg-blue-500/10',
+    tile: 'bg-blue-50 text-blue-700',
+    alert: false,
   },
   {
     key: 'awaitingPayment' as const,
     href: '/invoices',
     icon: FileText,
-    color: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-100',
-    accent: 'from-amber-500/80 to-yellow-400/60',
-    glow: 'bg-amber-500/10',
+    tile: 'bg-amber-50 text-amber-700',
+    alert: false,
   },
   {
     key: 'partialPayments' as const,
     href: '/partial-payments',
     icon: CreditCard,
-    color: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-100',
-    accent: 'from-emerald-600/80 to-teal-400/60',
-    glow: 'bg-emerald-500/10',
+    tile: 'bg-emerald-50 text-emerald-700',
+    alert: false,
   },
 ];
 
@@ -63,53 +58,61 @@ export function DashboardStatsCards({
     awaitingPayment: stats.awaitingPayment,
     partialPayments: stats.partialPayments,
   };
+  const amounts: Partial<Record<keyof typeof statValues, number>> = {
+    overdue: stats.overdueAmount,
+    dueThisMonth: stats.dueThisMonthAmount,
+  };
+  const descriptions = {
+    overdue: t('overdueDesc'),
+    dueThisMonth: t('dueThisMonthDesc'),
+    awaitingPayment: t('awaitingPaymentDesc'),
+    partialPayments: t('partialPaymentsDesc'),
+  };
   const visibleCards = cards.filter((card) => (
     showPaymentStatusPages || card.href !== '/partial-payments'
   ));
 
   return (
-    <div className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {visibleCards.map(({ key, href, icon: Icon, color, accent, glow }) => {
+    <div className="stagger grid grid-cols-2 gap-3 xl:grid-cols-4">
+      {visibleCards.map(({ key, href, icon: Icon, tile, alert }) => {
+        const value = statValues[key];
+        const amount = amounts[key];
+        const isAlert = alert && value > 0;
         const card = (
-          <Card
+          <div
             className={cn(
-              'group relative h-full overflow-hidden p-4',
+              'group relative flex h-full flex-col rounded-2xl border bg-card p-4 shadow-[0_1px_2px_rgb(15_23_42/0.04)] sm:p-5',
+              isAlert ? 'border-red-200' : 'border-border',
               canNavigate && 'hover-lift cursor-pointer',
             )}
           >
-            <span
-              aria-hidden="true"
-              className={cn('absolute inset-x-0 top-0 h-1 bg-gradient-to-l opacity-80 transition-opacity group-hover:opacity-100', accent)}
-            />
-            <span
-              aria-hidden="true"
-              className={cn(
-                'pointer-events-none absolute -end-10 -top-10 size-32 rounded-full blur-2xl transition-transform duration-500 ease-out-soft group-hover:scale-125',
-                glow,
+            <div className="flex items-center justify-between gap-2">
+              <span className={cn('inline-flex size-9 items-center justify-center rounded-xl', tile)}>
+                <Icon className="size-4" />
+              </span>
+              {canNavigate && (
+                <ArrowUpLeft
+                  aria-hidden="true"
+                  className="size-4 text-muted-foreground/60 transition-[transform,color] duration-200 ease-out-soft group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground ltr:-scale-x-100 ltr:group-hover:translate-x-0.5"
+                />
               )}
-            />
-            <div className="relative flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <CardDescription>{t(key)}</CardDescription>
-                <CardTitle className="mt-1.5 text-2xl tabular-nums tracking-tight">
-                  {formatNumber(statValues[key], loc)}
-                </CardTitle>
-                {key === 'overdue' && (
-                  <p className="mt-1 text-sm font-medium text-muted-foreground">
-                    {formatCurrency(stats.overdueAmount, loc)}
-                  </p>
-                )}
-                {key === 'dueThisMonth' && (
-                  <p className="mt-1 text-sm font-medium text-muted-foreground">
-                    {formatCurrency(stats.dueThisMonthAmount, loc)}
-                  </p>
-                )}
-              </div>
-              <div className={cn('icon-tile transition-transform duration-300 ease-spring group-hover:-rotate-6 group-hover:scale-110', color)}>
-                <Icon className="h-4 w-4" />
-              </div>
             </div>
-          </Card>
+            <p className="mt-4 text-sm font-medium text-muted-foreground">{t(key)}</p>
+            <p
+              className={cn(
+                'num mt-1 text-[1.75rem] font-bold leading-none tracking-tight sm:text-3xl',
+                isAlert ? 'text-red-700' : 'text-foreground',
+              )}
+            >
+              {formatNumber(value, loc)}
+            </p>
+            <p className="num mt-2 min-h-5 text-sm font-medium text-muted-foreground">
+              {amount !== undefined ? formatCurrency(amount, loc) : null}
+            </p>
+            <p className="mt-auto hidden pt-3 text-xs leading-5 text-muted-foreground/90 sm:block">
+              {descriptions[key]}
+            </p>
+          </div>
         );
 
         return canNavigate ? (

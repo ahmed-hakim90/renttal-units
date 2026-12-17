@@ -20,11 +20,12 @@ test('contract detail previews the activation schedule for drafts without invoic
   assert.match(detail, /draftScheduleHint/);
 });
 
-test('contract detail uses compact cards and payment schedule rows', () => {
+test('contract detail uses a compact header, collection summary and payment schedule rows', () => {
   const detail = read('src/components/contracts/contract-detail.tsx');
 
   assert.match(detail, /<PageHeader\s+compact/);
-  assert.match(detail, /<Card className="p-3 sm:p-4">/);
+  assert.match(detail, /title=\{t\('collectionSummary'\)\}/);
+  assert.match(detail, /<Metric label=\{t\('totalAmount'\)\}/);
   assert.match(detail, /formatDate\(row\.periodStart, loc\).*formatDate\(row\.periodEnd, loc\)/s);
   assert.match(read('src/messages/en/contracts.json'), /"plannedInvoiceCount":/);
   assert.match(read('src/messages/ar/contracts.json'), /"draftScheduleHint":/);

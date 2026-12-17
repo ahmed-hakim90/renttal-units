@@ -1,15 +1,16 @@
 'use client';
 
 import { Fragment, useMemo, useRef, useState } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { CalendarX, ChevronDown, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { CalendarX, ChevronDown, Pencil, Plus, ScrollText, Trash2 } from 'lucide-react';
 import { cancelContract, deleteContractDraft } from '@/lib/actions/contracts';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ListSearch, useListSearchValue } from '@/components/ui/list-search';
 import { Modal } from '@/components/ui/modal';
 import { Badge } from '@/components/ui/badge';
+import { EmptyState } from '@/components/ui/empty-state';
 import { formatCurrency, formatDate } from '@/lib/i18n/format';
 import { getContractDisplayStatus } from '@/lib/rental/calculations';
 import { isContractExpiringSoon } from '@/lib/rental/contract-expiry';
@@ -17,6 +18,7 @@ import { getInvoiceDisplayStatus, hasOverdueInvoice } from '@/lib/rental/invoice
 import { matchesSearch } from '@/lib/search/matches-search';
 import { Link } from '@/lib/i18n/navigation';
 import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
 import type {
   Contract,
   ContractCancellationHandling,
@@ -117,8 +119,6 @@ export function ContractsManager({
   const loc = locale as Locale;
   const search = useListSearchValue();
   const searchParams = useSearchParams();
-  const pathname = usePathname();
-  const router = useRouter();
   const expiringOnly = searchParams.get('expiring') === '30';
   const draftOnly = searchParams.get('status') === 'draft';
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -129,13 +129,6 @@ export function ContractsManager({
   );
   const [isSaving, setIsSaving] = useState(false);
   const isSavingRef = useRef(false);
-
-  function clearListFilter(key: 'expiring' | 'status') {
-    const params = new URLSearchParams(searchParams.toString());
-    params.delete(key);
-    const query = params.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname);
-  }
 
   const visibleContracts = useMemo(() => {
     return contracts.filter((contract) => {
@@ -292,37 +285,47 @@ export function ContractsManager({
         )}
       </div>
 
-      {(expiringOnly || draftOnly) && (
-        <div className="mb-3 flex flex-wrap gap-2">
-          {expiringOnly && (
-            <button
-              type="button"
-              onClick={() => clearListFilter('expiring')}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium"
-            >
-              {t('expiringFilter')}
-              <X className="size-3.5" aria-hidden="true" />
-              <span className="sr-only">{t('clearExpiringFilter')}</span>
-            </button>
-          )}
-          {draftOnly && (
-            <button
-              type="button"
-              onClick={() => clearListFilter('status')}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium"
-            >
-              {t('draftFilter')}
-              <X className="size-3.5" aria-hidden="true" />
-              <span className="sr-only">{t('clearDraftFilter')}</span>
-            </button>
-          )}
-        </div>
-      )}
+      <nav aria-label={t('listViews')} className="-mt-2 mb-4 flex gap-1 overflow-x-auto pb-1">
+        {([
+          { key: 'all', href: '/contracts', label: t('allContracts'), active: !expiringOnly && !draftOnly },
+          { key: 'expiring', href: '/contracts?expiring=30', label: t('expiringFilter'), active: expiringOnly },
+          { key: 'draft', href: '/contracts?status=draft', label: t('draftFilter'), active: draftOnly },
+        ] as const).map((view) => (
+          <Link
+            key={view.key}
+            href={view.href}
+            aria-current={view.active ? 'page' : undefined}
+            className={cn(
+              'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors duration-200',
+              view.active
+                ? 'border-brand-navy bg-brand-navy text-white'
+                : 'border-border bg-card text-muted-foreground hover:border-primary/25 hover:text-foreground',
+            )}
+          >
+            {view.label}
+            {view.active && view.key !== 'all' && (
+              <span className="num rounded-full bg-white/15 px-1.5 text-xs">{visibleContracts.length}</span>
+            )}
+          </Link>
+        ))}
+      </nav>
 
       {visibleContracts.length === 0 ? (
-        <div className="surface-panel px-6 py-12 text-center text-muted-foreground">
-          {search.trim() || expiringOnly || draftOnly ? tc('noResults') : t('empty')}
-        </div>
+        search.trim() || expiringOnly || draftOnly ? (
+          <EmptyState variant="search" title={tc('noResults')} />
+        ) : (
+          <EmptyState
+            icon={<ScrollText />}
+            title={t('empty')}
+            description={canEdit ? t('emptyHint') : undefined}
+            action={canEdit ? (
+              <Link href="/contracts/new" className={buttonStyles({ size: 'sm' })}>
+                <Plus />
+                {t('create')}
+              </Link>
+            ) : undefined}
+          />
+        )
       ) : (
         <>
           <div className="grid gap-3 md:hidden">
