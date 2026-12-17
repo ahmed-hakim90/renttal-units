@@ -6,7 +6,10 @@ import { BarChart3, FileText, Rows3 } from 'lucide-react';
 import { Link } from '@/lib/i18n/navigation';
 import { Badge } from '@/components/ui/badge';
 import { buttonStyles } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Metric, Section } from '@/components/ui/section';
+import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/layout/page-header';
+import { cn } from '@/lib/utils';
 import { formatCurrency, formatNumber } from '@/lib/i18n/format';
 import type { Locale } from '@/lib/i18n/routing';
 import type { Location, Unit, UnitStatus } from '@/types/database';
@@ -77,82 +80,85 @@ export function LocationDetail({
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-start sm:justify-between sm:pb-6">
-        <div className="min-w-0 space-y-1">
-          <p className="text-sm font-medium text-muted-foreground">{t('detailEyebrow')}</p>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[1.75rem]">
-            {getLocationName(location, locale)}
-          </h1>
-          {getLocationSubtitle(location) && (
-            <p className="max-w-2xl text-sm text-muted-foreground sm:text-[0.95rem]">
-              {getLocationSubtitle(location)}
-            </p>
-          )}
-        </div>
-
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-          {showLocationStatement && (
+    <div className="space-y-4">
+      <PageHeader
+        title={getLocationName(location, locale)}
+        subtitle={getLocationSubtitle(location) || t('detailEyebrow')}
+        actions={(
+          <>
+            {showLocationStatement && (
+              <Link
+                href={`/reports/location-statement?locationId=${location.id}`}
+                className={buttonStyles({ variant: 'outline' })}
+              >
+                <FileText className="h-4 w-4" />
+                {t('locationStatement')}
+              </Link>
+            )}
             <Link
-              href={`/reports/location-statement?locationId=${location.id}`}
-              className={buttonStyles({ variant: 'outline' })}
+              href={`/units?search=${encodeURIComponent(getLocationName(location, locale))}`}
+              className={buttonStyles()}
             >
-              <FileText className="h-4 w-4" />
-              {t('locationStatement')}
+              <Rows3 className="h-4 w-4" />
+              {t('unitsPage')}
             </Link>
-          )}
-          <Link
-            href={`/units?search=${encodeURIComponent(getLocationName(location, locale))}`}
-            className={buttonStyles()}
-          >
-            <Rows3 className="h-4 w-4" />
-            {t('unitsPage')}
-          </Link>
+          </>
+        )}
+      />
+
+      <div className="surface-panel p-4 sm:p-5">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          {statCards.map((card) => (
+            <Metric key={card.key} label={card.label} value={formatNumber(card.value, loc)} />
+          ))}
         </div>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {statCards.map((card) => (
-          <Card key={card.key}>
-            <CardDescription>{card.label}</CardDescription>
-            <CardTitle className="mt-2 text-3xl">{formatNumber(card.value, loc)}</CardTitle>
-          </Card>
-        ))}
-      </div>
-
-      <Card className="overflow-hidden p-0">
-        <div className="border-b border-border px-5 py-4 sm:px-6">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <CardTitle>{t('unitsTableTitle')}</CardTitle>
-              <CardDescription className="mt-1">{t('unitsTableSubtitle')}</CardDescription>
+        {totals.totalUnits > 0 && (
+          <div className="mt-5">
+            <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
+              <span>{t('occupiedUnits')}</span>
+              <span className="num font-semibold text-foreground">
+                {formatNumber(Math.round((totals.occupiedUnits / totals.totalUnits) * 100), loc)}%
+              </span>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {filters.map((filter) => (
-                <button
-                  key={filter.key}
-                  type="button"
-                  onClick={() => setStatusFilter(filter.key)}
-                  className={[
-                    'inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors',
-                    statusFilter === filter.key
-                      ? 'border-primary bg-primary text-primary-foreground'
-                      : 'border-border bg-card text-foreground hover:bg-accent',
-                  ].join(' ')}
-                >
-                  {filter.label}
-                  <span className="tabular-nums">{formatNumber(filter.count, loc)}</span>
-                </button>
-              ))}
+            <div className="meter">
+              <span className="bg-brand-teal" style={{ width: `${(totals.occupiedUnits / totals.totalUnits) * 100}%` }} />
+              {totals.maintenanceUnits > 0 && (
+                <span className="bg-brand-gold" style={{ width: `${(totals.maintenanceUnits / totals.totalUnits) * 100}%` }} />
+              )}
             </div>
           </div>
-        </div>
+        )}
+      </div>
 
+      <Section
+        title={t('unitsTableTitle')}
+        description={t('unitsTableSubtitle')}
+        icon={<Rows3 />}
+        flush
+        actions={(
+          <div className="filter-group" role="group" aria-label={t('unitsTableTitle')}>
+            {filters.map((filter) => (
+              <button
+                key={filter.key}
+                type="button"
+                aria-pressed={statusFilter === filter.key}
+                onClick={() => setStatusFilter(filter.key)}
+                className={cn(
+                  'inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors duration-200',
+                  statusFilter === filter.key
+                    ? 'bg-brand-navy text-white shadow-sm'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                )}
+              >
+                {filter.label}
+                <span className="num text-xs opacity-80">{formatNumber(filter.count, loc)}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      >
         {visibleUnits.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-            <BarChart3 className="h-10 w-10 text-muted-foreground" />
-            <p className="mt-3 text-sm text-muted-foreground">{t('noUnitsForFilter')}</p>
-          </div>
+          <EmptyState bare variant="search" icon={<BarChart3 />} title={t('noUnitsForFilter')} />
         ) : (
           <>
             <div className="grid gap-3 p-3 md:hidden">
@@ -190,19 +196,19 @@ export function LocationDetail({
             </div>
 
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[760px] text-sm">
-              <thead className="bg-muted/50">
+              <table className="num w-full min-w-[760px] text-[0.8125rem]">
+              <thead className="bg-muted/60 text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3 text-start font-medium">{t('unitNumber')}</th>
-                  <th className="px-4 py-3 text-start font-medium">{t('status')}</th>
-                  <th className="px-4 py-3 text-start font-medium">{t('tenant')}</th>
-                  <th className="px-4 py-3 text-start font-medium">{t('activeContract')}</th>
-                  <th className="px-4 py-3 text-end font-medium">{t('rent')}</th>
+                  <th className="px-4 py-2.5 text-start font-semibold">{t('unitNumber')}</th>
+                  <th className="px-4 py-2.5 text-start font-semibold">{t('status')}</th>
+                  <th className="px-4 py-2.5 text-start font-semibold">{t('tenant')}</th>
+                  <th className="px-4 py-2.5 text-start font-semibold">{t('activeContract')}</th>
+                  <th className="px-4 py-2.5 text-end font-semibold">{t('rent')}</th>
                 </tr>
               </thead>
               <tbody>
                 {visibleUnits.map((unit) => (
-                  <tr key={unit.id} className="border-t border-border">
+                  <tr key={unit.id} className="border-t border-border/70 transition-colors hover:bg-muted/40">
                     <td className="px-4 py-3 font-medium">
                       <Link
                         href={`/units/${unit.id}`}
@@ -226,16 +232,12 @@ export function LocationDetail({
             </div>
           </>
         )}
-      </Card>
+      </Section>
 
       {showOdooDocuments && (
-        <section className="surface-panel overflow-hidden">
-          <div className="border-b border-border px-5 py-4">
-            <h2 className="font-semibold">{t('odooDocuments')}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{t('odooDocumentsSubtitle')}</p>
-          </div>
+        <Section title={t('odooDocuments')} description={t('odooDocumentsSubtitle')} icon={<FileText />} flush>
           <OdooDocumentsTable documents={odooDocuments} locale={locale} />
-        </section>
+        </Section>
       )}
 
       {!canEdit && (

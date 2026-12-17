@@ -3,7 +3,8 @@ import { getTranslations } from 'next-intl/server';
 import { Link } from '@/lib/i18n/navigation';
 import { Badge } from '@/components/ui/badge';
 import { buttonStyles } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Metric, Section } from '@/components/ui/section';
+import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/layout/page-header';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/i18n/format';
 import type { Locale } from '@/lib/i18n/routing';
@@ -37,10 +38,18 @@ export async function UnitDetail({
   const locationName = getLocationName(unit, locale);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title={unit.unit_number}
         subtitle={locationName}
+        meta={(
+          <>
+            <Badge status={unit.status} label={tc(`status.${unit.status}`)} />
+            <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+              {unit.active_contract ? t('hasActiveContract') : t('noActiveContract')}
+            </span>
+          </>
+        )}
         actions={(
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             {canEdit && (
@@ -63,107 +72,89 @@ export async function UnitDetail({
         )}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardDescription>{t('status')}</CardDescription>
-          <div className="mt-3">
-            <Badge status={unit.status} label={tc(`status.${unit.status}`)} />
-          </div>
-        </Card>
-        <Card>
-          <CardDescription>{t('floor')}</CardDescription>
-          <CardTitle className="mt-2">{unit.floor || '—'}</CardTitle>
-        </Card>
-        <Card>
-          <CardDescription>{t('areaSqm')}</CardDescription>
-          <CardTitle className="mt-2">
-            {unit.area_sqm == null ? '—' : formatNumber(Number(unit.area_sqm), loc)}
-          </CardTitle>
-        </Card>
-        <Card>
-          <CardDescription>{t('contractStatus')}</CardDescription>
-          <CardTitle className="mt-2 text-base">
-            {unit.active_contract ? t('hasActiveContract') : t('noActiveContract')}
-          </CardTitle>
-        </Card>
+      <div className="surface-panel grid grid-cols-2 gap-4 p-4 sm:grid-cols-4 sm:p-5">
+        <Metric label={t('floor')} value={unit.floor || '—'} />
+        <Metric
+          label={t('areaSqm')}
+          value={unit.area_sqm == null ? '—' : formatNumber(Number(unit.area_sqm), loc)}
+        />
+        <Metric label={t('contractsHistory')} value={formatNumber(contracts.length, loc)} />
+        <Metric label={t('invoicesHistory')} value={formatNumber(invoices.length, loc)} />
       </div>
 
-      <section className="surface-panel overflow-hidden">
-        <div className="flex items-center gap-3 border-b border-border px-5 py-4 sm:px-6">
-          <FileText className="h-5 w-5 text-muted-foreground" />
-          <div>
-            <h2 className="font-semibold">{t('contractsHistory')}</h2>
-            <p className="text-sm text-muted-foreground">{t('contractsCount', { count: contracts.length })}</p>
-          </div>
-        </div>
+      <Section
+        title={t('contractsHistory')}
+        description={t('contractsCount', { count: contracts.length })}
+        icon={<FileText />}
+        flush
+      >
         {contracts.length === 0 ? (
-          <p className="px-5 py-10 text-center text-sm text-muted-foreground">{t('noContractsHistory')}</p>
+          <EmptyState bare className="py-10" icon={<FileText />} title={t('noContractsHistory')} />
         ) : (
-          <div className="divide-y divide-border">
+          <ul className="divide-y divide-border/70">
             {contracts.map((contract) => (
-              <article key={contract.id} className="px-5 py-4 sm:px-6">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <li key={contract.id}>
+                <Link
+                  href={`/contracts/${contract.id}`}
+                  className="flex flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                >
                   <div className="min-w-0">
-                    <p className="font-medium" dir="auto">{contract.contract_number}</p>
-                    <p className="mt-1 text-sm text-muted-foreground">
+                    <p className="font-semibold text-foreground" dir="auto">{contract.contract_number}</p>
+                    <p className="num mt-0.5 text-sm text-muted-foreground">
                       {contract.start_date && contract.end_date
-                        ? `${formatDate(contract.start_date, loc)} - ${formatDate(contract.end_date, loc)}`
+                        ? `${formatDate(contract.start_date, loc)} – ${formatDate(contract.end_date, loc)}`
                         : '—'}
                     </p>
-                    <p className="mt-1 text-sm text-muted-foreground" dir="auto">
+                    <p className="mt-0.5 text-sm text-muted-foreground" dir="auto">
                       {contract.tenant?.full_name ?? '—'} · {tc(`paymentCycle.${contract.payment_cycle}`)} ·{' '}
                       {contract.tax_mode === 'taxable' ? t('taxable') : t('nonTaxable')}
                     </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-3 sm:flex-col sm:items-end">
-                    <span className="font-semibold tabular-nums">
+                  <div className="flex shrink-0 items-center gap-3 sm:flex-col sm:items-end sm:gap-1.5">
+                    <span className="num font-semibold">
                       {formatCurrency(Number(contract.total_amount), loc)}
                     </span>
                     <Badge status={contract.status} label={t(`contractStatusLabel.${contract.status}`)} />
                   </div>
-                </div>
-              </article>
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </section>
+      </Section>
 
-      <section className="surface-panel overflow-hidden">
-        <div className="flex items-center gap-3 border-b border-border px-5 py-4 sm:px-6">
-          <ReceiptText className="h-5 w-5 text-muted-foreground" />
-          <div>
-            <h2 className="font-semibold">{t('invoicesHistory')}</h2>
-            <p className="text-sm text-muted-foreground">{t('invoicesCount', { count: invoices.length })}</p>
-          </div>
-        </div>
+      <Section
+        title={t('invoicesHistory')}
+        description={t('invoicesCount', { count: invoices.length })}
+        icon={<ReceiptText />}
+        flush
+      >
         {invoices.length === 0 ? (
-          <p className="px-5 py-10 text-center text-sm text-muted-foreground">{t('noInvoicesHistory')}</p>
+          <EmptyState bare className="py-10" icon={<ReceiptText />} title={t('noInvoicesHistory')} />
         ) : (
-          <div className="divide-y divide-border">
+          <ul className="divide-y divide-border/70">
             {invoices.map((invoice) => (
-              <article key={invoice.id} className="px-5 py-4 sm:px-6">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="break-words font-medium" dir="auto">{invoice.invoice_number}</p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {formatDate(invoice.period_start, loc)} - {formatDate(invoice.period_end, loc)}
-                    </p>
-                    <p className="mt-1 text-sm text-muted-foreground" dir="auto">
-                      {t('odooProduct')}: {invoice.odoo_invoice_name ?? t(`odooSyncStatus.${invoice.odoo_sync_status}`)}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3 sm:flex-col sm:items-end">
-                    <span className="font-semibold tabular-nums">
-                      {formatCurrency(Number(invoice.amount), loc)}
-                    </span>
-                    <Badge status={invoice.status} label={tc(`status.${invoice.status}`)} />
-                  </div>
+              <li key={invoice.id} className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                <div className="min-w-0">
+                  <p className="break-words font-semibold text-foreground" dir="auto">{invoice.invoice_number}</p>
+                  <p className="num mt-0.5 text-sm text-muted-foreground">
+                    {formatDate(invoice.period_start, loc)} – {formatDate(invoice.period_end, loc)}
+                  </p>
+                  <p className="mt-0.5 text-sm text-muted-foreground" dir="auto">
+                    {t('odooProduct')}: {invoice.odoo_invoice_name ?? t(`odooSyncStatus.${invoice.odoo_sync_status}`)}
+                  </p>
                 </div>
-              </article>
+                <div className="flex shrink-0 items-center gap-3 sm:flex-col sm:items-end sm:gap-1.5">
+                  <span className="num font-semibold">
+                    {formatCurrency(Number(invoice.amount), loc)}
+                  </span>
+                  <Badge status={invoice.status} label={tc(`status.${invoice.status}`)} />
+                </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </section>
+      </Section>
 
       <Link
         href={`/locations/${unit.location_id}`}
