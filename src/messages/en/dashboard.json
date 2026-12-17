@@ -32,7 +32,7 @@
   "maintenanceUnits": "Maintenance",
   "dueWithinDays": "Due within {days} days",
   "dueBetweenDays": "Due in {from}–{to} days",
-  "upcomingPayments": "Due in 30 Days",
+  "upcomingPayments": "Due soon",
   "upcomingPaymentsDesc": "Issued invoices due within the next 30 days",
   "locationOccupancyTitle": "Location Occupancy",
   "locationOccupancySubtitle": "Operational occupancy by site",
@@ -58,5 +58,15 @@
   "actionableActivityDescription": "Instalments that need an invoice issued or a payment recorded",
   "activityAllClear": "Nothing needs action here",
   "activityAllClearDescription": "Every instalment in this group has been followed up.",
-  "activityShowMore": "Show {count} more"
+  "activityShowMore": "Show {count} more",
+  "billingTrendTitle": "Billed vs collected",
+  "billingTrendDescription": "Issued invoices by due month against payments received, last 12 months",
+  "billingTrendShowTable": "Show table",
+  "billingTrendShowChart": "Show chart",
+  "billingTrendBilled": "Billed",
+  "billingTrendCollected": "Collected",
+  "billingTrendRate": "Collection rate",
+  "billingTrendEmpty": "No issued invoices or payments in the last 12 months",
+  "billingTrendMonth": "Month",
+  "billingTrendHint": "Hover or tap a month to see its figures"
 }

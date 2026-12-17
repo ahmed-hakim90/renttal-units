@@ -175,6 +175,7 @@ export const NAV_PERMISSIONS: Record<string, PermissionKey | null> = {
   '/payments': 'payments.view',
   '/reports/debt-aging': 'reports.view',
   '/reports/location-statement': 'reports.view',
+  '/reports/reconciliation': 'reports.view',
   '/import': 'imports.manage',
   '/users': 'users.manage',
   '/roles': 'roles.manage',

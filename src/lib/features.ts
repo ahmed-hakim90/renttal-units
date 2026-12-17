@@ -86,8 +86,9 @@ export const FEATURE_FLAG_REGISTRY = {
     revalidatePaths: (locale: string) => [
       `/${locale}/reports/debt-aging`,
       `/${locale}/reports/location-statement`,
+      `/${locale}/reports/reconciliation`,
     ],
-    navHrefs: ['/reports/debt-aging', '/reports/location-statement'],
+    navHrefs: ['/reports/debt-aging', '/reports/location-statement', '/reports/reconciliation'],
   },
   invoices_payment_status_pages: {
     default: true,

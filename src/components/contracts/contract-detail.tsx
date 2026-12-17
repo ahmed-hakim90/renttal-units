@@ -16,6 +16,7 @@ import { Metric, Section } from '@/components/ui/section';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/layout/page-header';
 import { Link } from '@/lib/i18n/navigation';
+import { ContractRenewalEjar } from '@/components/contracts/contract-renewal-ejar';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/i18n/format';
 import {
   calculateContractBillingSchedule,
@@ -291,6 +292,8 @@ export async function ContractDetail({
               </div>
             </dl>
           </Section>
+
+          <ContractRenewalEjar contract={contract} locale={locale} canEdit={canEdit} />
 
           <section className="surface-panel overflow-hidden">
             <div className="flex items-center gap-3 border-b border-border/70 px-4 py-3.5 sm:px-5">

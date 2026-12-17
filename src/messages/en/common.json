@@ -127,7 +127,8 @@
     "auditLogs": "Audit Log",
     "featureFlags": "Feature Flags",
     "settings": "Settings",
-    "more": "More"
+    "more": "More",
+    "odooReconciliation": "Odoo Reconciliation"
   },
   "language": {
     "en": "English",

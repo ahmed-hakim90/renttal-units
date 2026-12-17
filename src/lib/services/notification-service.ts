@@ -12,6 +12,7 @@ import {
 } from '@/lib/notifications/guards';
 import { logger, withSpan, type LogContext } from '@/lib/observability';
 import { countContractsExpiringSoon } from '@/lib/rental/contract-expiry';
+import { getContractRenewalInfo } from '@/lib/rental/contract-renewal';
 import { contractsRepository } from '@/lib/repositories/contracts';
 import { invoicesRepository } from '@/lib/repositories/invoices';
 import type { AuthContext } from '@/types/database';
@@ -55,9 +56,10 @@ async function loadActionableNotificationCounts(
     awaitingPaymentCount,
     partialCount,
     draftCount,
-    expiringCount,
+    expiringAndRenewal,
     odooFailedCount,
     odooNeedsReviewCount,
+    upcomingPaymentsCount,
   ] = await Promise.all([
     canViewInvoices
       ? safeCount('overdue', ctx, auth, () => invoicesRepository.countOverdue(ctx))
@@ -94,18 +96,36 @@ async function loadActionableNotificationCounts(
       })
       : Promise.resolve(0),
     canViewContracts
-      ? safeCount('expiring', ctx, auth, async () => {
-        const active = await contractsRepository.findActive(ctx);
-        return countContractsExpiringSoon(active);
-      })
-      : Promise.resolve(0),
+      ? contractsRepository.findActive(ctx)
+        .then((active) => ({
+          expiring: countContractsExpiringSoon(active),
+          renewals: active.filter((contract) => getContractRenewalInfo(contract)?.stage === 'notice_open').length,
+        }))
+        .catch((error) => {
+          logger.error('Failed to load session notification count: expiring', {
+            ...ctx,
+            user_id: auth.userId,
+            role: auth.role,
+            error: error instanceof Error ? error.message : String(error),
+          });
+          return { expiring: 0, renewals: 0 };
+        })
+      : Promise.resolve({ expiring: 0, renewals: 0 }),
     canManageOdoo
       ? safeCount('odooFailed', ctx, auth, () => invoicesRepository.countByOdooSyncStatus(['failed'], ctx))
       : Promise.resolve(0),
     canManageOdoo
       ? safeCount('odooNeedsReview', ctx, auth, () => invoicesRepository.countByOdooSyncStatus(['needs_review'], ctx))
       : Promise.resolve(0),
+    canViewInvoices
+      ? safeCount('upcomingPayments', ctx, auth, async () => {
+        const { rentalService } = await import('@/lib/services/rental-service');
+        return rentalService.countUpcomingPayments(auth, ctx);
+      })
+      : Promise.resolve(0),
   ]);
+  const expiringCount = expiringAndRenewal.expiring;
+  const renewalCount = expiringAndRenewal.renewals;
 
   return {
     overdueCount,
@@ -116,6 +136,8 @@ async function loadActionableNotificationCounts(
     expiringCount,
     odooFailedCount,
     odooNeedsReviewCount,
+    upcomingPaymentsCount,
+    renewalCount,
     access: {
       canViewInvoices,
       canViewContracts,
@@ -159,6 +181,8 @@ const listActionableCached = cache(async (
         expiringCount: loaded.expiringCount,
         odooFailedCount: loaded.odooFailedCount,
         odooNeedsReviewCount: loaded.odooNeedsReviewCount,
+        upcomingPaymentsCount: loaded.upcomingPaymentsCount,
+        renewalCount: loaded.renewalCount,
       },
       loaded.access,
     );

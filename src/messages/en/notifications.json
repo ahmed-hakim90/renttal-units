@@ -18,5 +18,9 @@
   "expiringContractsTitle": "Contracts expiring soon",
   "expiringContractsDescription": "{count} contracts expire within 30 days",
   "odooSyncIssuesTitle": "Odoo sync issues",
-  "odooSyncIssuesDescription": "{failed} failed · {needsReview} need review"
+  "odooSyncIssuesDescription": "{failed} failed · {needsReview} need review",
+  "upcomingPaymentsTitle": "Payments coming up",
+  "upcomingPaymentsDescription": "{count} issued invoices fall due soon; follow up before they are late",
+  "upcomingRenewalsTitle": "Renewals to decide",
+  "upcomingRenewalsDescription": "{count} contracts end within 90 days and the notice deadline is still open"
 }

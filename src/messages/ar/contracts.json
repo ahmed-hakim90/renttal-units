@@ -229,5 +229,29 @@
   "nextDue": "القسط القادم",
   "listViews": "عرض العقود",
   "allContracts": "كل العقود",
-  "emptyHint": "أضف أول عقد لتبدأ متابعة الأقساط والتحصيل."
+  "emptyHint": "أضف أول عقد لتبدأ متابعة الأقساط والتحصيل.",
+  "renewalsFilter": "التجديد (90 يومًا)",
+  "renewalNoticeBy": "الإخطار قبل {date}",
+  "renewalNoticePassed": "فات موعد الإخطار، ينتهي خلال {days} يومًا",
+  "renewalNoticeHelp": "يشترط إيجار إخطارًا كتابيًا قبل 60 يومًا من نهاية العقد إذا لم يرغب أحد الطرفين في التجديد",
+  "renewalAndEjar": "التجديد وإيجار",
+  "renewalWindowTitle": "ينتهي خلال {days} يومًا",
+  "renewalNoticeOpen": "قرر التجديد وأرسل أي إخطار بعدم التجديد قبل {date} (باقٍ {days} يومًا، أي {noticeDays} يومًا قبل نهاية العقد).",
+  "renewalNoticeClosed": "فات موعد إخطار عدم التجديد ({date}، قبل النهاية بـ {noticeDays} يومًا). راجع شروط العقد قبل القرار.",
+  "renewalNoticeDeadline": "آخر موعد لإخطار عدم التجديد",
+  "ejarContractNumber": "رقم عقد إيجار",
+  "ejarRegistrationStatus": "التسجيل في إيجار",
+  "ejarStatus": {
+    "not_registered": "غير مسجل",
+    "pending": "قيد التسجيل",
+    "registered": "مسجل"
+  },
+  "ejarNotSet": "غير محدد",
+  "ejarEdit": "تعديل",
+  "ejarSave": "حفظ",
+  "ejarCancel": "إلغاء",
+  "ejarHelp": "اختياري، للمرجعية فقط ولا يؤثر على الفواتير.",
+  "ejarSaved": "تم حفظ بيانات إيجار",
+  "ejarNotReady": "حقول إيجار غير مفعلة في قاعدة البيانات بعد",
+  "ejarSaveFailed": "تعذر حفظ بيانات إيجار"
 }

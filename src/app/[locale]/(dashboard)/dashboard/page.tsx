@@ -6,8 +6,10 @@ import {
   getDueThisMonth,
   getInvoices,
   getOverdueInvoices,
+  getUpcomingPayments,
 } from '@/lib/actions/invoices';
 import {
+  getBillingTrend,
   getDashboardDebtAging,
   getDashboardOdooHealth,
   getDashboardOverview,
@@ -20,6 +22,7 @@ import { DashboardLocationFilter } from '@/components/dashboard/dashboard-locati
 import { RecentActivity } from '@/components/dashboard/recent-activity';
 import { DashboardQuickActions } from '@/components/dashboard/quick-actions';
 import { DebtAgingSummary } from '@/components/dashboard/debt-aging-summary';
+import { BillingTrendChart } from '@/components/dashboard/billing-trend-chart';
 import { DashboardSecondaryAlerts } from '@/components/dashboard/secondary-alerts';
 import { getAuthContext } from '@/lib/auth/session';
 import { canMutateModule, hasPermission } from '@/lib/auth/permissions';
@@ -40,9 +43,10 @@ async function DashboardRecentActivitySection({
   locationId?: string;
 }) {
   const locationFilter = locationId ? { locationId } : undefined;
-  const [overdueInvoices, dueInvoices, partialInvoices] = await Promise.all([
+  const [overdueInvoices, dueInvoices, upcomingInvoices, partialInvoices] = await Promise.all([
     getOverdueInvoices(locale, locationFilter),
     getDueThisMonth(locale, locationFilter),
+    getUpcomingPayments(locale, locationFilter),
     showPaymentStatusPages
       ? getInvoices(locale, { status: 'partially_paid', ...locationFilter })
       : Promise.resolve([]),
@@ -53,6 +57,7 @@ async function DashboardRecentActivitySection({
       overdueInvoices={overdueInvoices}
       dueInvoices={dueInvoices}
       partialInvoices={partialInvoices}
+      upcomingInvoices={upcomingInvoices}
       locale={locale}
       canEdit={canEdit}
       showPaymentStatusPages={showPaymentStatusPages}
@@ -108,11 +113,12 @@ export default async function DashboardPage({
     : undefined;
   const locationFilter = selectedLocationId ? { locationId: selectedLocationId } : undefined;
 
-  const [stats, overview, debtAging, odooHealth] = await Promise.all([
+  const [stats, overview, debtAging, odooHealth, billingTrend] = await Promise.all([
     getDashboardStats(locale, locationFilter),
     getDashboardOverview(locale, locationFilter),
     canViewReports ? getDashboardDebtAging(locale, locationFilter) : Promise.resolve(null),
     canManageOdoo ? getDashboardOdooHealth(locale) : Promise.resolve(null),
+    canViewInvoices ? getBillingTrend(locale, locationFilter) : Promise.resolve(null),
   ]);
   const { summary, locationsOccupancy } = overview;
 
@@ -180,6 +186,7 @@ export default async function DashboardPage({
                 canNavigate={canViewReports}
               />
             )}
+            {billingTrend && <BillingTrendChart trend={billingTrend} locale={locale} />}
           </div>
           <div className="min-w-0 space-y-4">
             <PortfolioSummary

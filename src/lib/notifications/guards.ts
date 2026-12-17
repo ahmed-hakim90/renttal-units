@@ -7,10 +7,12 @@
 export const ACTIONABLE_NOTIFICATION_KINDS = [
   'overdue_invoices',
   'due_invoices',
+  'upcoming_payments',
   'awaiting_payment',
   'partial_payments',
   'draft_contracts',
   'expiring_contracts',
+  'upcoming_renewals',
   'odoo_sync_issues',
 ] as const;
 
@@ -29,9 +31,11 @@ const KIND_PRIORITY: Record<ActionableNotificationKind, number> = {
   overdue_invoices: 100,
   odoo_sync_issues: 90,
   due_invoices: 80,
+  upcoming_payments: 78,
   awaiting_payment: 75,
   partial_payments: 70,
   draft_contracts: 60,
+  upcoming_renewals: 55,
   expiring_contracts: 50,
 };
 
@@ -54,6 +58,10 @@ export type ActionableNotificationCounts = {
   expiringCount: number;
   odooFailedCount: number;
   odooNeedsReviewCount: number;
+  /** Issued invoices due within the reminder window (payment reminders). */
+  upcomingPaymentsCount?: number;
+  /** Active contracts within the 90-day renewal window whose notice deadline is still open. */
+  renewalCount?: number;
 };
 
 export type ActionableNotificationAccess = {
@@ -143,6 +151,14 @@ export function buildActionableNotifications(
     });
   }
 
+  if (access.canViewInvoices && (counts.upcomingPaymentsCount ?? 0) > 0) {
+    notifications.push({
+      kind: 'upcoming_payments',
+      href: '/invoices',
+      count: counts.upcomingPaymentsCount ?? 0,
+    });
+  }
+
   if (access.canViewInvoices && counts.awaitingPaymentCount > 0) {
     notifications.push({
       kind: 'awaiting_payment',
@@ -172,6 +188,14 @@ export function buildActionableNotifications(
       kind: 'expiring_contracts',
       href: '/contracts?expiring=30',
       count: counts.expiringCount,
+    });
+  }
+
+  if (access.canViewContracts && (counts.renewalCount ?? 0) > 0) {
+    notifications.push({
+      kind: 'upcoming_renewals',
+      href: '/contracts?expiring=90',
+      count: counts.renewalCount ?? 0,
     });
   }
 

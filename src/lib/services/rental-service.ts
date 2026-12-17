@@ -133,6 +133,19 @@ export const rentalService = {
     return invoicesRepository.countDueThisMonth(ctx, days, filters);
   },
 
+  /** Payment reminders: issued invoices due within the configured reminder window. */
+  async getUpcomingPayments(auth: AuthContext, ctx: LogContext, filters?: { locationId?: string }) {
+    if (!hasPermission(auth, 'invoices.view')) return [];
+    const setting = await settingsRepository.findByKey('due_reminder_days', ctx);
+    const days = Math.min(90, Math.max(1, Number(setting?.value ?? 7)));
+    return invoicesRepository.findUpcomingIssued(days, ctx, filters);
+  },
+
+  async countUpcomingPayments(auth: AuthContext, ctx: LogContext) {
+    const invoices = await this.getUpcomingPayments(auth, ctx);
+    return invoices.length;
+  },
+
   calculatePeriodAmount,
   getCycleMonths,
   calculateRentPeriod,

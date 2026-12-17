@@ -22,7 +22,7 @@ export default async function ContractsPage({
   const auth = await requirePermission(locale, 'contracts.view', ctx);
   const t = await getTranslations('contracts');
 
-  const needsFullList = query.expiring === '30' || query.status === 'draft';
+  const needsFullList = query.expiring === '30' || query.expiring === '90' || query.status === 'draft';
   const page = parseListPage(query.page);
   const contractsPage = needsFullList
     ? null

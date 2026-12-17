@@ -23,6 +23,28 @@ export const paymentsRepository = {
     return data ?? [];
   },
 
+  /** Payments dated on or after `startDate` (for the billed vs collected trend). */
+  async findSince(
+    startDate: string,
+    ctx: LogContext,
+    filters?: { locationId?: string },
+  ): Promise<Array<{ payment_date: string; amount: number }>> {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from('payments')
+      .select('payment_date, amount, invoice:invoices(unit:units(location_id))')
+      .gte('payment_date', startDate);
+    if (error) throw error;
+    return (data ?? [])
+      .filter((row) => {
+        if (!filters?.locationId) return true;
+        const invoice = Array.isArray(row.invoice) ? row.invoice[0] : row.invoice;
+        const unit = invoice ? (Array.isArray(invoice.unit) ? invoice.unit[0] : invoice.unit) : null;
+        return unit?.location_id === filters.locationId;
+      })
+      .map((row) => ({ payment_date: row.payment_date, amount: Number(row.amount) }));
+  },
+
   async findPage(
     ctx: LogContext,
     filters?: { invoiceId?: string; page?: number; pageSize?: number },

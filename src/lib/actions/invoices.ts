@@ -80,6 +80,16 @@ export async function getDueThisMonth(locale: string, filters?: { locationId?: s
   return sanitizeOdooInvoiceErrors(invoices);
 }
 
+export async function getUpcomingPayments(locale: string, filters?: { locationId?: string }) {
+  const auth = await requirePermission(locale, 'invoices.view', await getCtx());
+  const invoices = await rentalService.getUpcomingPayments(
+    auth,
+    { ...await getCtx(), user_id: auth.userId, role: auth.role },
+    filters,
+  );
+  return sanitizeOdooInvoiceErrors(invoices);
+}
+
 export async function syncDueInvoices(locale: string) {
   const auth = await requirePermission(locale, 'invoices.create', await getCtx());
   const result = await rentalService.generateDueInvoices(auth, { ...await getCtx(), user_id: auth.userId, role: auth.role });
